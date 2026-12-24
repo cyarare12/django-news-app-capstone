@@ -37,7 +37,15 @@ def subscribers_of(author, publisher=None):
 
 
 def full_url(path):
-    """Return ``path`` as a full link using the SITE_URL setting."""
+    """
+    Return ``path`` as a full link using the SITE_URL setting.
+
+    Args:
+        path (str): A path on this site, such as ``/articles/1/``.
+
+    Returns:
+        str: The link to put in an email.
+    """
     return settings.SITE_URL.rstrip('/') + path
 
 
