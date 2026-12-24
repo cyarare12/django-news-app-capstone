@@ -1,0 +1,333 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>news.access &mdash; News App 1.0.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=8d563738"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            News App
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">User guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../overview.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api.html">REST API</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Code reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../modules.html">news</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">News App</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">news.access</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for news.access</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""</span>
+<span class="sd">Access-control rules shared by the website views and the REST API.</span>
+
+<span class="sd">Two checks decide what a user may do:</span>
+
+<span class="sd">1. The **group permission** that comes with their role, for example only</span>
+<span class="sd">   the Journalist group has ``news.add_article``.</span>
+<span class="sd">2. The **ownership rules** below, for example a journalist may only edit</span>
+<span class="sd">   their own articles, and an editor looks after the publishers they</span>
+<span class="sd">   edit plus independent work.</span>
+<span class="sd">"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">wraps</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.contrib</span><span class="w"> </span><span class="kn">import</span> <span class="n">messages</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.contrib.auth.decorators</span><span class="w"> </span><span class="kn">import</span> <span class="n">login_required</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.core.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">PermissionDenied</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.db.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Q</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.shortcuts</span><span class="w"> </span><span class="kn">import</span> <span class="n">redirect</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Publisher</span>
+
+
+<div class="viewcode-block" id="is_editor">
+<a class="viewcode-back" href="../../news.html#news.access.is_editor">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">is_editor</span><span class="p">(</span><span class="n">user</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Return True for editors and superusers.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        user (CustomUser): The logged-in user.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        bool: Whether the user may act as an editor.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="s1">'role'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="o">==</span> <span class="s1">'editor'</span></div>
+
+
+
+<div class="viewcode-block" id="overseen_publishers">
+<a class="viewcode-back" href="../../news.html#news.access.overseen_publishers">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">overseen_publishers</span><span class="p">(</span><span class="n">user</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Return the publishers whose content and staff ``user`` looks after.</span>
+
+<span class="sd">    An editor looks after the publishers they edit. A publisher that has</span>
+<span class="sd">    no editor is open to every editor, so its articles can't get stuck and</span>
+<span class="sd">    any editor can take it on.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">Publisher</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">is_editor</span><span class="p">(</span><span class="n">user</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">Publisher</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">none</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">Publisher</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+        <span class="n">Q</span><span class="p">(</span><span class="n">editors</span><span class="o">=</span><span class="n">user</span><span class="p">)</span> <span class="o">|</span> <span class="n">Q</span><span class="p">(</span><span class="n">editors</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">distinct</span><span class="p">()</span></div>
+
+
+
+<div class="viewcode-block" id="oversees">
+<a class="viewcode-back" href="../../news.html#news.access.oversees">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">oversees</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">item</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Return True if ``user`` is an editor responsible for ``item``.</span>
+
+<span class="sd">    ``item`` is an article or a newsletter. Independent work has no</span>
+<span class="sd">    publisher, so every editor may handle it.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">is_editor</span><span class="p">(</span><span class="n">user</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">publisher_id</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">return</span> <span class="n">overseen_publishers</span><span class="p">(</span><span class="n">user</span><span class="p">)</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pk</span><span class="o">=</span><span class="n">item</span><span class="o">.</span><span class="n">publisher_id</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span></div>
+
+
+
+<div class="viewcode-block" id="can_view_article">
+<a class="viewcode-back" href="../../news.html#news.access.can_view_article">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">can_view_article</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">article</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Return True if ``user`` may read ``article``.</span>
+
+<span class="sd">    Approved articles are visible to everyone who can view articles;</span>
+<span class="sd">    pending ones only to their author and to the editors responsible.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">article</span><span class="o">.</span><span class="n">approved</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">return</span> <span class="n">article</span><span class="o">.</span><span class="n">author_id</span> <span class="o">==</span> <span class="n">user</span><span class="o">.</span><span class="n">pk</span> <span class="ow">or</span> <span class="n">oversees</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">article</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="can_edit_article">
+<a class="viewcode-back" href="../../news.html#news.access.can_edit_article">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">can_edit_article</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">article</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Return True if ``user`` may edit ``article``.</span>
+
+<span class="sd">    Journalists may edit their own articles until they are approved;</span>
+<span class="sd">    editors may edit the articles they oversee.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perm</span><span class="p">(</span><span class="s1">'news.change_article'</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="n">oversees</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">article</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">return</span> <span class="n">article</span><span class="o">.</span><span class="n">author_id</span> <span class="o">==</span> <span class="n">user</span><span class="o">.</span><span class="n">pk</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">article</span><span class="o">.</span><span class="n">approved</span></div>
+
+
+
+<div class="viewcode-block" id="can_delete_article">
+<a class="viewcode-back" href="../../news.html#news.access.can_delete_article">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">can_delete_article</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">article</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Journalists may delete their own articles, editors any they oversee.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        user (CustomUser): The logged-in user.</span>
+<span class="sd">        article (Article): The article to delete.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        bool: Whether the user may delete the article.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perm</span><span class="p">(</span><span class="s1">'news.delete_article'</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">return</span> <span class="n">article</span><span class="o">.</span><span class="n">author_id</span> <span class="o">==</span> <span class="n">user</span><span class="o">.</span><span class="n">pk</span> <span class="ow">or</span> <span class="n">oversees</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">article</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="can_approve_article">
+<a class="viewcode-back" href="../../news.html#news.access.can_approve_article">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">can_approve_article</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">article</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Only the responsible editors may approve, and only pending articles.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        user (CustomUser): The logged-in user.</span>
+<span class="sd">        article (Article): The article to approve.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        bool: Whether the user may approve the article.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="ow">not</span> <span class="n">article</span><span class="o">.</span><span class="n">approved</span>
+        <span class="ow">and</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perm</span><span class="p">(</span><span class="s1">'news.change_article'</span><span class="p">)</span>
+        <span class="ow">and</span> <span class="n">oversees</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">article</span><span class="p">)</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="can_change_newsletter">
+<a class="viewcode-back" href="../../news.html#news.access.can_change_newsletter">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">can_change_newsletter</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">newsletter</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="s1">'change'</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Return True if ``user`` may change or delete ``newsletter``.</span>
+
+<span class="sd">    Journalists may manage their own newsletters; editors those they oversee.</span>
+<span class="sd">    ``action`` is ``'change'`` or ``'delete'``.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">user</span><span class="o">.</span><span class="n">has_perm</span><span class="p">(</span><span class="sa">f</span><span class="s1">'news.</span><span class="si">{</span><span class="n">action</span><span class="si">}</span><span class="s1">_newsletter'</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">return</span> <span class="n">newsletter</span><span class="o">.</span><span class="n">author_id</span> <span class="o">==</span> <span class="n">user</span><span class="o">.</span><span class="n">pk</span> <span class="ow">or</span> <span class="n">oversees</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">newsletter</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="can_manage_publisher">
+<a class="viewcode-back" href="../../news.html#news.access.can_manage_publisher">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">can_manage_publisher</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">publisher</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Return True if ``user`` may choose the publisher's staff.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        user (CustomUser): The logged-in user.</span>
+<span class="sd">        publisher (Publisher): The publisher whose staff would change.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        bool: Whether the user may assign editors and journalists.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">overseen_publishers</span><span class="p">(</span><span class="n">user</span><span class="p">)</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pk</span><span class="o">=</span><span class="n">publisher</span><span class="o">.</span><span class="n">pk</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span></div>
+
+
+
+<div class="viewcode-block" id="require">
+<a class="viewcode-back" href="../../news.html#news.access.require">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">require</span><span class="p">(</span><span class="n">allowed</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Stop the request unless ``allowed`` is True.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        allowed (bool): The result of one of the checks above.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        PermissionDenied: If ``allowed`` is False; Django answers with 403.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">allowed</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">PermissionDenied</span></div>
+
+
+
+<div class="viewcode-block" id="role_required">
+<a class="viewcode-back" href="../../news.html#news.access.role_required">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">role_required</span><span class="p">(</span><span class="o">*</span><span class="n">roles</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Allow only logged-in users whose role is in ``roles``.</span>
+
+<span class="sd">    Anonymous users are sent to the login page; other users are sent to</span>
+<span class="sd">    the article list with an explanation.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">decorator</span><span class="p">(</span><span class="n">view_func</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Wrap ``view_func`` with the login and role checks."""</span>
+
+        <span class="nd">@login_required</span>
+        <span class="nd">@wraps</span><span class="p">(</span><span class="n">view_func</span><span class="p">)</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">wrapper</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">            </span><span class="sd">"""Run the view only if the user's role is allowed."""</span>
+            <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">role</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">roles</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span>
+                <span class="n">request</span><span class="o">.</span><span class="n">user</span><span class="o">.</span><span class="n">is_superuser</span>
+            <span class="p">):</span>
+                <span class="n">messages</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                    <span class="n">request</span><span class="p">,</span> <span class="s2">"Your account's role can't use that page."</span>
+                <span class="p">)</span>
+                <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s1">'article_list'</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">view_func</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">wrapper</span>
+
+    <span class="k">return</span> <span class="n">decorator</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Siyabonga.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -1,0 +1,188 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overview &mdash; News App 1.0.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=8d563738"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="REST API" href="api.html" />
+    <link rel="prev" title="News App documentation" href="index.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            News App
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">User guide</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Overview</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#roles">Roles</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#publishing-workflow">Publishing workflow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#configuration">Configuration</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">REST API</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Code reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="modules.html">news</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">News App</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Overview</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/overview.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="overview">
+<h1>Overview<a class="headerlink" href="#overview" title="Link to this heading"></a></h1>
+<section id="roles">
+<h2>Roles<a class="headerlink" href="#roles" title="Link to this heading"></a></h2>
+<p>Every user has one role. Saving a user puts them in the Django group for
+that role, and the group carries the permissions.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Role</p></th>
+<th class="head"><p>What they can do</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Reader</p></td>
+<td><p>View approved articles and newsletters; subscribe to
+publishers and journalists; read a personal feed</p></td>
+</tr>
+<tr class="row-odd"><td><p>Journalist</p></td>
+<td><p>Write articles and newsletters, independently or for the
+publishers they are assigned to; edit their own articles
+until they are approved; delete their own work</p></td>
+</tr>
+<tr class="row-even"><td><p>Editor</p></td>
+<td><p>Create publishers and assign their editors and journalists;
+review, edit, approve and delete articles, and manage
+newsletters, for the publishers they edit and for
+independent journalists</p></td>
+</tr>
+</tbody>
+</table>
+<p>A publisher that has no editor is open to every editor, so its articles
+can’t get stuck.</p>
+<p>The groups are created automatically by <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">manage.py</span> <span class="pre">migrate</span></code>
+(see <a class="reference internal" href="news.html#module-news.groups" title="news.groups"><code class="xref py py-mod docutils literal notranslate"><span class="pre">news.groups</span></code></a>). Ownership rules on top of the group permissions
+live in <a class="reference internal" href="news.html#module-news.access" title="news.access"><code class="xref py py-mod docutils literal notranslate"><span class="pre">news.access</span></code></a> and are shared by the website and the API.</p>
+</section>
+<section id="publishing-workflow">
+<h2>Publishing workflow<a class="headerlink" href="#publishing-workflow" title="Link to this heading"></a></h2>
+<ol class="arabic simple">
+<li><p>An editor creates a publisher and assigns journalists to it.</p></li>
+<li><p>A journalist submits an article. It starts as <em>pending</em>.</p></li>
+<li><p>An editor opens the review queue and approves it.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">post_save</span></code> signal in <a class="reference internal" href="news.html#module-news.signals" title="news.signals"><code class="xref py py-mod docutils literal notranslate"><span class="pre">news.signals</span></code></a> notices the change from
+pending to approved and, after the database commit:</p>
+<ul class="simple">
+<li><p>emails every reader subscribed to the article’s publisher or journalist
+(<a class="reference internal" href="news.html#news.notifications.notify_article_approved" title="news.notifications.notify_article_approved"><code class="xref py py-func docutils literal notranslate"><span class="pre">news.notifications.notify_article_approved()</span></code></a>), and</p></li>
+<li><p>posts the article to X with <code class="docutils literal notranslate"><span class="pre">requests</span></code>
+(<a class="reference internal" href="news.html#news.x_client.post_to_x" title="news.x_client.post_to_x"><code class="xref py py-func docutils literal notranslate"><span class="pre">news.x_client.post_to_x()</span></code></a>).</p></li>
+</ul>
+</li>
+</ol>
+<p>Saving an article that is already approved sends nothing again. If email or
+X fails, the error is logged, the editor is told and the approval stands.</p>
+</section>
+<section id="configuration">
+<h2>Configuration<a class="headerlink" href="#configuration" title="Link to this heading"></a></h2>
+<p>Settings that differ between machines, or must stay secret, are read from a
+<code class="docutils literal notranslate"><span class="pre">.env</span></code> file next to <code class="docutils literal notranslate"><span class="pre">manage.py</span></code>. Copy <code class="docutils literal notranslate"><span class="pre">.env.example</span></code> to <code class="docutils literal notranslate"><span class="pre">.env</span></code> and
+fill it in:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">DB_NAME</span></code>, <code class="docutils literal notranslate"><span class="pre">DB_USER</span></code>, <code class="docutils literal notranslate"><span class="pre">DB_PASSWORD</span></code>, <code class="docutils literal notranslate"><span class="pre">DB_HOST</span></code>, <code class="docutils literal notranslate"><span class="pre">DB_PORT</span></code>: the
+MariaDB connection</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">DJANGO_SECRET_KEY</span></code>: a long random string (required when
+<code class="docutils literal notranslate"><span class="pre">DJANGO_DEBUG=False</span></code>)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">X_ENABLED</span></code>, <code class="docutils literal notranslate"><span class="pre">X_DRY_RUN</span></code> and the four <code class="docutils literal notranslate"><span class="pre">X_</span></code> keys: posting to X (off
+by default)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">EMAIL_BACKEND</span></code> and the SMTP settings: sending real email (by default
+emails are printed in the terminal)</p></li>
+</ul>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="index.html" class="btn btn-neutral float-left" title="News App documentation" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="api.html" class="btn btn-neutral float-right" title="REST API" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Siyabonga.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -39,7 +39,12 @@
   </form>
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
-              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+              <p class="caption" role="heading"><span class="caption-text">User guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../overview.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api.html">REST API</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Code reference</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../modules.html">news</a></li>
 </ul>
@@ -69,47 +74,95 @@
            <div itemprop="articleBody">
              
   <h1>Source code for news.signals</h1><div class="highlight"><pre>
-<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">django.db.models.signals</span><span class="w"> </span><span class="kn">import</span> <span class="n">post_save</span>
+<span></span><span class="sd">"""</span>
+<span class="sd">Signal handlers that publish approved articles and new newsletters.</span>
+
+<span class="sd">* ``pre_save`` remembers whether an article was already approved and</span>
+<span class="sd">  stamps its publication date when it becomes approved.</span>
+<span class="sd">* ``post_save`` spots the change from pending to approved and, once the</span>
+<span class="sd">  database transaction has committed, emails subscribers and posts the</span>
+<span class="sd">  article to X. Saving an article that was already approved does nothing,</span>
+<span class="sd">  so editing a published article never re-sends it.</span>
+<span class="sd">* A newly created newsletter is emailed to the subscribers of its author</span>
+<span class="sd">  and publisher.</span>
+<span class="sd">* Articles and newsletters without a publisher are recorded in their</span>
+<span class="sd">  journalist's ``independent_*`` fields, wherever they were saved from.</span>
+<span class="sd">"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">transaction</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.db.models.signals</span><span class="w"> </span><span class="kn">import</span> <span class="n">post_save</span><span class="p">,</span> <span class="n">pre_save</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">django.dispatch</span><span class="w"> </span><span class="kn">import</span> <span class="n">receiver</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">django.core.mail</span><span class="w"> </span><span class="kn">import</span> <span class="n">send_mail</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">django.conf</span><span class="w"> </span><span class="kn">import</span> <span class="n">settings</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">news.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Article</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">timezone</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">news.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Article</span><span class="p">,</span> <span class="n">Newsletter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">news.notifications</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">notify_article_approved</span><span class="p">,</span>
+    <span class="n">notify_newsletter_published</span><span class="p">,</span>
+<span class="p">)</span>
+
+
+<div class="viewcode-block" id="prepare_approval">
+<a class="viewcode-back" href="../../news.html#news.signals.prepare_approval">[docs]</a>
+<span class="nd">@receiver</span><span class="p">(</span><span class="n">pre_save</span><span class="p">,</span> <span class="n">sender</span><span class="o">=</span><span class="n">Article</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">prepare_approval</span><span class="p">(</span><span class="n">sender</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Note the previous approval state and set the publication date."""</span>
+    <span class="n">was_approved</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="n">instance</span><span class="o">.</span><span class="n">pk</span><span class="p">:</span>
+        <span class="n">was_approved</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span>
+            <span class="n">Article</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pk</span><span class="o">=</span><span class="n">instance</span><span class="o">.</span><span class="n">pk</span><span class="p">)</span>
+            <span class="o">.</span><span class="n">values_list</span><span class="p">(</span><span class="s1">'approved'</span><span class="p">,</span> <span class="n">flat</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="o">.</span><span class="n">first</span><span class="p">()</span>
+        <span class="p">)</span>
+    <span class="n">instance</span><span class="o">.</span><span class="n">_was_approved</span> <span class="o">=</span> <span class="n">was_approved</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">instance</span><span class="o">.</span><span class="n">approved</span><span class="p">:</span>
+        <span class="n">instance</span><span class="o">.</span><span class="n">published_date</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">elif</span> <span class="ow">not</span> <span class="n">was_approved</span><span class="p">:</span>
+        <span class="n">instance</span><span class="o">.</span><span class="n">published_date</span> <span class="o">=</span> <span class="n">timezone</span><span class="o">.</span><span class="n">now</span><span class="p">()</span></div>
+
+
 
 <div class="viewcode-block" id="article_approved">
 <a class="viewcode-back" href="../../news.html#news.signals.article_approved">[docs]</a>
 <span class="nd">@receiver</span><span class="p">(</span><span class="n">post_save</span><span class="p">,</span> <span class="n">sender</span><span class="o">=</span><span class="n">Article</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">article_approved</span><span class="p">(</span><span class="n">sender</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">created</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Signal handler for when an article is approved.</span>
-<span class="sd">    Sends email to subscribers and posts to X (Twitter).</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">if</span> <span class="n">instance</span><span class="o">.</span><span class="n">approved</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">created</span><span class="p">:</span>  <span class="c1"># Only on update to approved</span>
-        <span class="c1"># Send emails to subscribers</span>
-        <span class="n">subscribers</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">instance</span><span class="o">.</span><span class="n">publisher</span><span class="p">:</span>
-            <span class="n">subscribers</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">instance</span><span class="o">.</span><span class="n">publisher</span><span class="o">.</span><span class="n">subscribers</span><span class="o">.</span><span class="n">all</span><span class="p">())</span>
-        <span class="n">subscribers</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">instance</span><span class="o">.</span><span class="n">author</span><span class="o">.</span><span class="n">subscribed_journalists</span><span class="o">.</span><span class="n">all</span><span class="p">())</span>
-        <span class="n">emails</span> <span class="o">=</span> <span class="p">[</span><span class="n">user</span><span class="o">.</span><span class="n">email</span> <span class="k">for</span> <span class="n">user</span> <span class="ow">in</span> <span class="n">subscribers</span> <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">email</span><span class="p">]</span>
-        <span class="k">if</span> <span class="n">emails</span><span class="p">:</span>
-            <span class="n">send_mail</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s1">&#39;New Article Approved: </span><span class="si">{</span><span class="n">instance</span><span class="o">.</span><span class="n">title</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">,</span>
-                <span class="sa">f</span><span class="s1">&#39;Content: </span><span class="si">{</span><span class="n">instance</span><span class="o">.</span><span class="n">content</span><span class="si">}</span><span class="se">\n\n</span><span class="s1">Author: </span><span class="si">{</span><span class="n">instance</span><span class="o">.</span><span class="n">author</span><span class="o">.</span><span class="n">username</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">,</span>
-                <span class="n">settings</span><span class="o">.</span><span class="n">EMAIL_HOST_USER</span><span class="p">,</span>
-                <span class="n">emails</span><span class="p">,</span>
-                <span class="n">fail_silently</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-            <span class="p">)</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Email subscribers and post to X when an article becomes approved.</span>
 
-        <span class="c1"># Post to X (Twitter)</span>
-        <span class="c1"># Placeholder: Replace with actual API call</span>
-        <span class="c1"># Requires Twitter API keys</span>
-        <span class="c1"># tweet_text = f&#39;New article: {instance.title} by {instance.author.username}&#39;</span>
-        <span class="c1"># response = requests.post(</span>
-        <span class="c1">#     &#39;https://api.twitter.com/2/tweets&#39;,</span>
-        <span class="c1">#     headers={&#39;Authorization&#39;: f&#39;Bearer {settings.TWITTER_BEARER_TOKEN}&#39;},</span>
-        <span class="c1">#     json={&#39;text&#39;: tweet_text}</span>
-        <span class="c1"># )</span>
-        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Would post to Twitter: New article: </span><span class="si">{</span><span class="n">instance</span><span class="o">.</span><span class="n">title</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>  <span class="c1"># Placeholder</span></div>
+<span class="sd">    The outcome is kept in ``instance.delivery`` so that the approval view</span>
+<span class="sd">    can tell the editor what really happened.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">deliver</span><span class="p">():</span>
+<span class="w">        </span><span class="sd">"""Send the notifications and remember their outcome."""</span>
+        <span class="n">instance</span><span class="o">.</span><span class="n">delivery</span> <span class="o">=</span> <span class="n">notify_article_approved</span><span class="p">(</span><span class="n">instance</span><span class="p">)</span>
+
+    <span class="n">just_approved</span> <span class="o">=</span> <span class="n">instance</span><span class="o">.</span><span class="n">approved</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">instance</span><span class="o">.</span><span class="n">_was_approved</span>
+    <span class="k">if</span> <span class="n">just_approved</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="s1">'_skip_notifications'</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+        <span class="n">transaction</span><span class="o">.</span><span class="n">on_commit</span><span class="p">(</span><span class="n">deliver</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="newsletter_published">
+<a class="viewcode-back" href="../../news.html#news.signals.newsletter_published">[docs]</a>
+<span class="nd">@receiver</span><span class="p">(</span><span class="n">post_save</span><span class="p">,</span> <span class="n">sender</span><span class="o">=</span><span class="n">Newsletter</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">newsletter_published</span><span class="p">(</span><span class="n">sender</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">created</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Email a newly created newsletter to subscribers after commit."""</span>
+    <span class="k">if</span> <span class="n">created</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="s1">'_skip_notifications'</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+        <span class="n">transaction</span><span class="o">.</span><span class="n">on_commit</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">notify_newsletter_published</span><span class="p">(</span><span class="n">instance</span><span class="p">))</span></div>
+
+
+
+<div class="viewcode-block" id="record_independent_work">
+<a class="viewcode-back" href="../../news.html#news.signals.record_independent_work">[docs]</a>
+<span class="nd">@receiver</span><span class="p">(</span><span class="n">post_save</span><span class="p">,</span> <span class="n">sender</span><span class="o">=</span><span class="n">Article</span><span class="p">)</span>
+<span class="nd">@receiver</span><span class="p">(</span><span class="n">post_save</span><span class="p">,</span> <span class="n">sender</span><span class="o">=</span><span class="n">Newsletter</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">record_independent_work</span><span class="p">(</span><span class="n">sender</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Keep the journalist's independent articles and newsletters in step."""</span>
+    <span class="n">independent</span> <span class="o">=</span> <span class="n">instance</span><span class="o">.</span><span class="n">publisher_id</span> <span class="ow">is</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">independent</span> <span class="ow">and</span> <span class="n">instance</span><span class="o">.</span><span class="n">author</span><span class="o">.</span><span class="n">is_journalist</span><span class="p">:</span>
+        <span class="n">instance</span><span class="o">.</span><span class="n">independent_authors</span><span class="o">.</span><span class="n">set</span><span class="p">([</span><span class="n">instance</span><span class="o">.</span><span class="n">author</span><span class="p">])</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">instance</span><span class="o">.</span><span class="n">independent_authors</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span></div>
 
 </pre></div>
 

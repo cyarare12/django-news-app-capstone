@@ -33,6 +33,14 @@ extensions = [
     'sphinx.ext.napoleon',
 ]
 
+# Show members in the same order as in the source code.
+autodoc_member_order = 'bysource'
+
+# Render "Attributes:" sections in docstrings as a field list. Without this,
+# Django model fields are documented twice (once from the docstring and once
+# by autodoc), which produces "duplicate object description" warnings.
+napoleon_use_ivar = True
+
 templates_path = ['_templates']
 exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
 
