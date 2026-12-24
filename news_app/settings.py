@@ -45,6 +45,14 @@ ALLOWED_HOSTS = os.environ.get(
     'DJANGO_ALLOWED_HOSTS', '127.0.0.1,localhost,testserver'
 ).split(',')
 
+# Extra origins allowed to submit forms, e.g. when the site is reached
+# through a proxy such as Play with Docker (comma-separated, may use *.).
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',')
+    if origin.strip()
+]
+
 
 # Application definition
 

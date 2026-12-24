@@ -1,0 +1,13 @@
+# Keep the image small and free of secrets.
+.git/
+.gitignore
+.env
+.env.local
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+docs/
+*.md
+capstone.txt
+docker-compose.yml
