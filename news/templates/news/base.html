@@ -1,0 +1,70 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}News App{% endblock %} | News App</title>
+    <link rel="icon" href="{% static 'news/favicon.svg' %}" type="image/svg+xml">
+    <link href="{% static 'news/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+    <style>
+        body { background: #f7f7f5; }
+        .brand { font-family: Georgia, serif; font-weight: 700; }
+        .article-body { font-family: Georgia, serif; font-size: 1.1rem; line-height: 1.7; max-width: 46rem; }
+        .card-title a { color: inherit; text-decoration: none; }
+        .card-title a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+    <div class="container">
+        <a class="navbar-brand brand" href="{% url 'article_list' %}">News App</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav">
+            {% if user.is_authenticated %}
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link" href="{% url 'article_list' %}">{% if user.role == 'editor' %}Review queue{% else %}Articles{% endif %}</a></li>
+                {% if user.role == 'reader' %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'feed' %}">My feed</a></li>
+                {% endif %}
+                {% if user.role != 'journalist' %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'publisher_list' %}">Publishers</a></li>
+                {% endif %}
+                {% if user.role == 'reader' %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'journalist_list' %}">Journalists</a></li>
+                {% endif %}
+                <li class="nav-item"><a class="nav-link" href="{% url 'newsletter_list' %}">Newsletters</a></li>
+                {% if user.role == 'journalist' %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'my_articles' %}">My work</a></li>
+                {% endif %}
+            </ul>
+            <div class="d-flex align-items-center gap-2">
+                <span class="navbar-text small">{{ user.username }} <span class="badge text-bg-secondary">{{ user.get_role_display }}</span></span>
+                <form method="post" action="{% url 'logout' %}" class="m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-light">Logout</button>
+                </form>
+            </div>
+            {% else %}
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Login</a></li>
+                <li class="nav-item"><a class="nav-link" href="{% url 'register' %}">Register</a></li>
+            </ul>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+<main class="container mb-5">
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+</main>
+<script src="{% static 'news/bootstrap/bootstrap.bundle.min.js' %}"></script>
+</body>
+</html>

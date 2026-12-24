@@ -1,0 +1,20 @@
+{% extends "news/base.html" %}
+{% block title %}{{ article.title }}{% endblock %}
+{% block content %}
+<article class="mx-auto" style="max-width: 46rem;">
+    {% if not article.approved %}<div class="alert alert-warning">This article is waiting for an editor's approval and isn't visible to readers yet.</div>{% endif %}
+    <div class="small text-uppercase text-danger fw-semibold">
+        {% if article.publisher %}{% if user.role != 'journalist' %}<a class="text-reset" href="{% url 'publisher_detail' article.publisher.id %}">{{ article.publisher.name }}</a>{% else %}{{ article.publisher.name }}{% endif %}{% else %}Independent{% endif %}
+    </div>
+    <h1 class="display-6" style="font-family: Georgia, serif;">{{ article.title }}</h1>
+    <p class="text-muted border-top border-bottom py-2">By {% if user.role == 'reader' %}<a class="text-reset fw-semibold" href="{% url 'journalist_detail' article.author.id %}">{{ article.author.username }}</a>{% else %}{{ article.author.username }}{% endif %} · {% if article.approved %}{{ article.published_date|date:"j F Y" }}{% else %}submitted {{ article.created_at|date:"j F Y" }}{% endif %}</p>
+    <div class="article-body">{{ article.content|linebreaks }}</div>
+    {% if can_approve or can_edit or can_delete %}
+    <div class="d-flex gap-2 mt-4 pt-3 border-top">
+        {% if can_approve %}<a class="btn btn-success" href="{% url 'approve_article' article.id %}">Approve</a>{% endif %}
+        {% if can_edit %}<a class="btn btn-outline-dark" href="{% url 'edit_article' article.id %}">Edit</a>{% endif %}
+        {% if can_delete %}<a class="btn btn-outline-danger" href="{% url 'delete_article' article.id %}">Delete</a>{% endif %}
+    </div>
+    {% endif %}
+</article>
+{% endblock %}

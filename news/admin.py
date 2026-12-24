@@ -1,61 +1,103 @@
-from django.contrib import admin
-from news.models import CustomUser, Publisher, Article, Newsletter
+"""Django admin setup for users, publishers, articles and newsletters."""
 
-"""
-Django admin configuration for the news application.
+from django.contrib import admin, messages
+from django.contrib.auth.admin import UserAdmin
 
-Registers the CustomUser, Publisher, Article, and Newsletter models
-with the Django admin site so they can be managed through the admin interface.
-"""
+from news.models import Article, CustomUser, Newsletter, Publisher
 
 
 @admin.register(CustomUser)
-class CustomUserAdmin(admin.ModelAdmin):
+class CustomUserAdmin(UserAdmin):
     """
-    Admin interface for the CustomUser model.
+    Manage users, their role and their role-specific fields.
 
-    Displays username, email, and role. Allows filtering by role and
-    searching by username or email address.
+    Built on Django's UserAdmin for proper password handling. Saving a user
+    moves them into the group for their role.
     """
-    list_display = ('username', 'email', 'role')
-    list_filter = ('role',)
+
+    list_display = ('username', 'email', 'role', 'is_active')
+    list_filter = ('role', 'is_active', 'is_staff')
     search_fields = ('username', 'email')
+    fieldsets = UserAdmin.fieldsets + (
+        ('Role', {'fields': ('role',)}),
+        (
+            'Reader subscriptions',
+            {
+                'fields': ('subscribed_publishers', 'subscribed_journalists'),
+            },
+        ),
+        (
+            'Journalist content',
+            {
+                'fields': ('independent_articles', 'independent_newsletters'),
+            },
+        ),
+    )
+    add_fieldsets = UserAdmin.add_fieldsets + (
+        ('Role', {'fields': ('email', 'role')}),
+    )
+    filter_horizontal = (
+        'groups',
+        'user_permissions',
+        'subscribed_publishers',
+        'subscribed_journalists',
+        'independent_articles',
+        'independent_newsletters',
+    )
+
+    def save_related(self, request, form, formsets, change):
+        """
+        Re-apply the role group after the many-to-many fields are saved.
+
+        The admin form rewrites the groups after CustomUser.save runs.
+        """
+        super().save_related(request, form, formsets, change)
+        form.instance.save()
 
 
 @admin.register(Publisher)
 class PublisherAdmin(admin.ModelAdmin):
-    """
-    Admin interface for the Publisher model.
+    """Manage publishers and their editors and journalists."""
 
-    Displays the publisher name with a search field.
-    """
     list_display = ('name',)
     search_fields = ('name',)
+    filter_horizontal = ('editors', 'journalists')
 
 
 @admin.register(Article)
 class ArticleAdmin(admin.ModelAdmin):
-    """
-    Admin interface for the Article model.
+    """Manage articles; the bulk action approves and notifies subscribers."""
 
-    Displays title, author, publisher, approval status, and publication date.
-    Supports filtering by approval status and publication date, and full-text
-    searching by title and content.
-    """
-    list_display = ('title', 'author', 'publisher', 'approved', 'published_date')
+    list_display = (
+        'title',
+        'author',
+        'publisher',
+        'approved',
+        'created_at',
+        'published_date',
+    )
     list_filter = ('approved', 'published_date')
     search_fields = ('title', 'content')
+    readonly_fields = ('created_at', 'published_date')
+    actions = ['approve_selected']
+
+    @admin.action(description='Approve selected articles (emails and X)')
+    def approve_selected(self, request, queryset):
+        """Approve each pending article one by one so the signals fire."""
+        count = 0
+        for article in queryset.filter(approved=False):
+            article.approved = True
+            article.save()
+            count += 1
+        self.message_user(
+            request, f'{count} article(s) approved.', messages.SUCCESS
+        )
 
 
 @admin.register(Newsletter)
 class NewsletterAdmin(admin.ModelAdmin):
-    """
-    Admin interface for the Newsletter model.
+    """Manage newsletters."""
 
-    Displays title, publisher, and publication date.
-    Supports filtering by publication date and full-text searching by title
-    and content.
-    """
-    list_display = ('title', 'publisher', 'published_date')
+    list_display = ('title', 'author', 'publisher', 'published_date')
     list_filter = ('published_date',)
     search_fields = ('title', 'content')

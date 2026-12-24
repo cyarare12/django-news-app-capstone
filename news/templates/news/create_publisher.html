@@ -1,16 +1,14 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Create Publisher</title>
-</head>
-<body>
-    <h1>Create Publisher</h1>
-    <form method="post">
+{% extends "news/base.html" %}
+{% block title %}Create Publisher{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width: 32rem;">
+    <h1 class="h3">Create Publisher</h1>
+    <p class="text-muted">You'll be one of its editors. Tick the other editors and the journalists who work for it.</p>
+    <form method="post" novalidate>
         {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit">Create</button>
+        {% include "news/_form.html" %}
+        <button type="submit" class="btn btn-dark">Create publisher</button>
+        <a class="btn btn-link" href="{% url 'publisher_list' %}">Cancel</a>
     </form>
-    <a href="{% url 'article_list' %}">Back to List</a>
-</body>
-</html>
+</div>
+{% endblock %}

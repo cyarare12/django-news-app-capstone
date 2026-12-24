@@ -1,0 +1,12 @@
+{% comment %}Subscribe/unsubscribe toggle for readers. Expects `action_url` and `is_subscribed`.{% endcomment %}
+{% if user.role == 'reader' %}
+<form method="post" action="{{ action_url }}" class="d-inline">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    {% if is_subscribed %}
+        <button type="submit" class="btn btn-sm btn-outline-dark">✓ Subscribed · Unsubscribe</button>
+    {% else %}
+        <button type="submit" class="btn btn-sm btn-dark">Subscribe</button>
+    {% endif %}
+</form>
+{% endif %}

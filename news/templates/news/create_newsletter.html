@@ -1,16 +1,14 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Create Newsletter</title>
-</head>
-<body>
-    <h1>Create Newsletter</h1>
-    <form method="post">
+{% extends "news/base.html" %}
+{% block title %}{% if newsletter %}Edit Newsletter{% else %}Create Newsletter{% endif %}{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width: 46rem;">
+    <h1 class="h3">{% if newsletter %}Edit Newsletter{% else %}Create Newsletter{% endif %}</h1>
+    {% if not newsletter %}<p class="text-muted">The newsletter is emailed to everyone who subscribes to you or to the publisher you choose. Leave the publisher empty to publish independently.</p>{% endif %}
+    <form method="post" novalidate>
         {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit">Create</button>
+        {% include "news/_form.html" %}
+        <button type="submit" class="btn btn-dark">{% if newsletter %}Save changes{% else %}Publish and send{% endif %}</button>
+        <a class="btn btn-link" href="{% url 'newsletter_list' %}">Cancel</a>
     </form>
-    <a href="{% url 'article_list' %}">Back to List</a>
-</body>
-</html>
+</div>
+{% endblock %}

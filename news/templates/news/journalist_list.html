@@ -1,0 +1,21 @@
+{% extends "news/base.html" %}
+{% block title %}Journalists{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Journalists</h1>
+<div class="row g-3">
+    {% for journalist in journalists %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100"><div class="card-body d-flex flex-column">
+            <h2 class="card-title h5"><a href="{% url 'journalist_detail' journalist.id %}">{{ journalist.username }}</a></h2>
+            <p class="small text-muted flex-grow-1">{{ journalist.article_count }} published article{{ journalist.article_count|pluralize }}</p>
+            <div>
+                {% url 'toggle_journalist_subscription' journalist.id as action_url %}
+                {% if journalist.id in subscribed %}{% include "news/_subscribe_button.html" with is_subscribed=True %}{% else %}{% include "news/_subscribe_button.html" with is_subscribed=False %}{% endif %}
+            </div>
+        </div></div>
+    </div>
+    {% empty %}
+    <p class="text-muted">No journalists yet.</p>
+    {% endfor %}
+</div>
+{% endblock %}

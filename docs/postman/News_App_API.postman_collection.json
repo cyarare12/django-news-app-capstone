@@ -1,0 +1,821 @@
+{
+  "info": {
+    "name": "News App API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run `python manage.py seed_demo` first, then run the folders in order."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "password",
+      "value": "NewsApp#2026"
+    },
+    {
+      "key": "reader_username",
+      "value": "reader_rita"
+    },
+    {
+      "key": "journalist_username",
+      "value": "jordan_writes"
+    },
+    {
+      "key": "publisher_id",
+      "value": "1"
+    },
+    {
+      "key": "journalist_id",
+      "value": "3"
+    },
+    {
+      "key": "pending_article_id",
+      "value": "4"
+    },
+    {
+      "key": "reader_token",
+      "value": ""
+    },
+    {
+      "key": "journalist_token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Get token (reader)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json().token;",
+                  "pm.test('token returned', () => pm.expect(t).to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('reader_token', t);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/token/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "token",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{reader_username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get token (journalist)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json().token;",
+                  "pm.test('token returned', () => pm.expect(t).to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('journalist_token', t);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/token/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "token",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{journalist_username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Wrong password refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/token/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "token",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{reader_username}}\",\n  \"password\": \"wrong\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "No credentials refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 or 403', () => pm.expect(pm.response.code).to.be.oneOf([401, 403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/articles/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "articles",
+                ""
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Articles from my subscriptions",
+      "item": [
+        {
+          "name": "Unsubscribe from everything first",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{reader_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/publishers/{{publisher_id}}/subscribe/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publishers",
+                "{{publisher_id}}",
+                "subscribe",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unfollow journalist first",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{reader_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/journalists/{{journalist_id}}/subscribe/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "journalists",
+                "{{journalist_id}}",
+                "subscribe",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "No subscriptions: empty feed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('empty list', () => pm.expect(pm.response.json()).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{reader_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/articles/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "articles",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Subscribe to Tech Tribune",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{reader_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/publishers/{{publisher_id}}/subscribe/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publishers",
+                "{{publisher_id}}",
+                "subscribe",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Feed has only Tech Tribune, approved",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const a = pm.response.json();",
+                  "pm.test('not empty', () => pm.expect(a.length).to.be.above(0));",
+                  "pm.test('all from Tech Tribune', () => a.forEach(x => pm.expect(x.publisher_name).to.eql('Tech Tribune')));",
+                  "pm.test('all approved', () => a.forEach(x => pm.expect(x.approved).to.be.true));",
+                  "pm.test('all have a publication date', () => a.forEach(x => pm.expect(x.published_date).to.be.a('string')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{reader_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/articles/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "articles",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Follow journalist sam_indie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{reader_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/journalists/{{journalist_id}}/subscribe/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "journalists",
+                "{{journalist_id}}",
+                "subscribe",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Feed now includes sam_indie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const authors = pm.response.json().map(x => x.author_username);",
+                  "pm.test('sam_indie present', () => pm.expect(authors).to.include('sam_indie'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{reader_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/articles/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "articles",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Same feed as XML",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('XML content type', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/xml'));",
+                  "pm.test('XML body', () => pm.expect(pm.response.text()).to.include('<root>'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/xml"
+              },
+              {
+                "key": "Authorization",
+                "value": "Token {{reader_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/articles/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "articles",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Newsletters from my subscriptions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const n = pm.response.json();",
+                  "pm.test('from the publisher', () => pm.expect(n.map(x => x.publisher_name)).to.include('Tech Tribune'));",
+                  "pm.test('from sam_indie', () => pm.expect(n.map(x => x.author_username)).to.include('sam_indie'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{reader_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/newsletters/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "newsletters",
+                ""
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Browsing and access rules",
+      "item": [
+        {
+          "name": "Publishers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{reader_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/publishers/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publishers",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "A publisher's articles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('all from Tech Tribune', () => pm.response.json().forEach(x => pm.expect(x.publisher_name).to.eql('Tech Tribune')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{reader_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/publishers/{{publisher_id}}/articles/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publishers",
+                "{{publisher_id}}",
+                "articles",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Journalists (no emails exposed)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('no email field', () => pm.response.json().forEach(j => pm.expect(j).to.not.have.property('email')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{reader_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/journalists/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "journalists",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pending article hidden from reader",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{reader_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/articles/{{pending_article_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "articles",
+                "{{pending_article_id}}",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Author can see their pending article",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('still pending', () => pm.expect(pm.response.json().approved).to.be.false);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{journalist_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/articles/{{pending_article_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "articles",
+                "{{pending_article_id}}",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Journalists can't subscribe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{journalist_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/publishers/{{publisher_id}}/subscribe/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "publishers",
+                "{{publisher_id}}",
+                "subscribe",
+                ""
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

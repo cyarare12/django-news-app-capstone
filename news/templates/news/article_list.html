@@ -1,42 +1,34 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Articles</title>
-</head>
-<body>
-    <h1>Articles</h1>
-    {% if user.is_authenticated %}
-        <p>Welcome, {{ user.username }} ({{ user.role }}) |
-        <form method="post" action="{% url 'logout' %}" style="display: inline;">
-            {% csrf_token %}
-            <button type="submit" style="border: none; background: none; color: blue; text-decoration: underline; cursor: pointer;">Logout</button>
-        </form>
-        </p>
-    {% else %}
-        <p><a href="{% url 'login' %}">Login</a></p>
-    {% endif %}
-    {% if user.role == 'editor' %}
-        <h2>Unapproved Articles</h2>
-    {% elif user.role == 'journalist' %}
-        <h2>All Articles</h2>
-        <a href="{% url 'create_publisher' %}">Create Publisher</a> |
-        <a href="{% url 'create_article' %}">Create Article</a> |
-        <a href="{% url 'create_newsletter' %}">Create Newsletter</a>
-    {% else %}
-        <h2>Approved Articles</h2>
-    {% endif %}
-    <ul>
-        {% for article in articles %}
-            <li>
-                <h3>{{ article.title }}</h3>
-                <p>{{ article.content }}</p>
-                <p>Author: {{ article.author.username }}</p>
-                {% if user.role == 'editor' and not article.approved %}
-                    <a href="{% url 'approve_article' article.id %}">Approve</a>
-                {% endif %}
-            </li>
-        {% endfor %}
+{% extends "news/base.html" %}
+{% block title %}Articles{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-0">Articles</h1>
+        <p class="text-muted mb-0">Welcome, {{ user.username }} ({{ user.role }})</p>
+    </div>
+    <form method="get" class="d-flex gap-2" role="search">
+        <input type="search" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Search titles" aria-label="Search titles">
+        {% if user.role == 'editor' %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+        <button class="btn btn-sm btn-outline-dark" type="submit">Search</button>
+    </form>
+</div>
+{% if user.role == 'editor' %}
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item"><a class="nav-link {% if status == 'pending' %}active{% endif %}" href="{% url 'article_list' %}">Awaiting approval</a></li>
+        <li class="nav-item"><a class="nav-link {% if status == 'approved' %}active{% endif %}" href="{% url 'article_list' %}?status=approved">Approved</a></li>
     </ul>
-</body>
-</html>
+    <p class="text-muted small">Articles from the publishers you edit, and independent articles.{% if status == 'pending' %} Approving an article publishes it and emails its subscribers.{% endif %}</p>
+{% elif user.role == 'journalist' %}
+    <h2 class="h5">Published Articles</h2>
+    <p class="small"><a href="{% url 'my_articles' %}">Write and manage your own articles in My work →</a></p>
+{% else %}
+    <h2 class="h5">Approved Articles</h2>
+    {% if user.role == 'reader' %}<p class="small"><a href="{% url 'feed' %}">See only the publishers and journalists you follow →</a></p>{% endif %}
+{% endif %}
+{% for article in articles %}
+    {% include "news/_article_card.html" %}
+{% empty %}
+    <p class="text-muted">{% if user.role == 'editor' and status == 'pending' %}No articles are waiting for approval. To receive articles from journalists, <a href="{% url 'publisher_list' %}">create a publisher and assign them to it</a>.{% else %}No articles to show.{% endif %}</p>
+{% endfor %}
+{% include "news/_pagination.html" with page=articles %}
+{% endblock %}

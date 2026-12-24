@@ -1,0 +1,27 @@
+{% extends "news/base.html" %}
+{% block title %}Publishers{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 m-0">Publishers</h1>
+    {% if user.role == 'editor' %}<a class="btn btn-sm btn-dark" href="{% url 'create_publisher' %}">Create Publisher</a>{% endif %}
+</div>
+<div class="row g-3">
+    {% for publisher in publishers %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100"><div class="card-body d-flex flex-column">
+            <h2 class="card-title h5"><a href="{% url 'publisher_detail' publisher.id %}">{{ publisher.name }}</a></h2>
+            <p class="small text-muted flex-grow-1">{{ publisher.article_count }} published article{{ publisher.article_count|pluralize }}<br>
+                Editors: {% for editor in publisher.editors.all %}{{ editor.username }}{% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}<br>
+                Journalists: {% for journalist in publisher.journalists.all %}{{ journalist.username }}{% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}</p>
+            <div>
+                {% if publisher.id in managed %}<a class="btn btn-sm btn-outline-dark" href="{% url 'edit_publisher_staff' publisher.id %}">Manage staff</a>{% endif %}
+                {% url 'toggle_publisher_subscription' publisher.id as action_url %}
+                {% if publisher.id in subscribed %}{% include "news/_subscribe_button.html" with is_subscribed=True %}{% else %}{% include "news/_subscribe_button.html" with is_subscribed=False %}{% endif %}
+            </div>
+        </div></div>
+    </div>
+    {% empty %}
+    <p class="text-muted">No publishers yet.{% if user.role == 'editor' %} Create one and assign its journalists so they can write for it.{% endif %}</p>
+    {% endfor %}
+</div>
+{% endblock %}

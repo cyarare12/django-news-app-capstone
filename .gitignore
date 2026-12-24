@@ -30,9 +30,8 @@ media/
 # Static files
 staticfiles/
 
-# Environment variables
+# Environment variables (.env.example is committed as a template)
 .env
-.env.example
 .env.local
 
 # OS
@@ -47,6 +46,9 @@ htmlcov/
 
 # Node modules (if any frontend tools used)
 node_modules/
+
+# Sphinx build cache (the HTML output in docs/_build/html IS committed)
+docs/_build/doctrees/
 
 # Docker
 docker-compose.override.yml

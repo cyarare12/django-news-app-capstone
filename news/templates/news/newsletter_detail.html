@@ -1,0 +1,16 @@
+{% extends "news/base.html" %}
+{% block title %}{{ newsletter.title }}{% endblock %}
+{% block content %}
+<article class="mx-auto" style="max-width: 46rem;">
+    <div class="small text-uppercase text-danger fw-semibold">Newsletter · {% if newsletter.publisher %}{% if user.role != 'journalist' %}<a class="text-reset" href="{% url 'publisher_detail' newsletter.publisher.id %}">{{ newsletter.publisher.name }}</a>{% else %}{{ newsletter.publisher.name }}{% endif %}{% else %}Independent{% endif %}</div>
+    <h1 class="display-6" style="font-family: Georgia, serif;">{{ newsletter.title }}</h1>
+    <p class="text-muted border-top border-bottom py-2">From {% if user.role == 'reader' %}<a class="text-reset fw-semibold" href="{% url 'journalist_detail' newsletter.author.id %}">{{ newsletter.author.username }}</a>{% else %}{{ newsletter.author.username }}{% endif %} · {{ newsletter.published_date|date:"j F Y" }}</p>
+    <div class="article-body">{{ newsletter.content|linebreaks }}</div>
+    {% if can_edit or can_delete %}
+    <div class="d-flex gap-2 mt-4 pt-3 border-top">
+        {% if can_edit %}<a class="btn btn-outline-dark" href="{% url 'edit_newsletter' newsletter.id %}">Edit</a>{% endif %}
+        {% if can_delete %}<a class="btn btn-outline-danger" href="{% url 'delete_newsletter' newsletter.id %}">Delete</a>{% endif %}
+    </div>
+    {% endif %}
+</article>
+{% endblock %}

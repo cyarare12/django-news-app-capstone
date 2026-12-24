@@ -1,0 +1,31 @@
+{% extends "news/base.html" %}
+{% block title %}{{ publisher.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <div class="small text-uppercase text-danger fw-semibold">Publisher</div>
+        <h1 class="h2 mb-1">{{ publisher.name }}</h1>
+        <p class="text-muted small mb-0">
+            Editors: {% for editor in publisher.editors.all %}{{ editor.username }}{% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %} ·
+            Journalists: {% for journalist in publisher.journalists.all %}{% if user.role == 'reader' %}<a href="{% url 'journalist_detail' journalist.id %}">{{ journalist.username }}</a>{% else %}{{ journalist.username }}{% endif %}{% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}
+        </p>
+    </div>
+    {% if can_manage %}<a class="btn btn-sm btn-outline-dark" href="{% url 'edit_publisher_staff' publisher.id %}">Manage staff</a>{% endif %}
+    {% url 'toggle_publisher_subscription' publisher.id as action_url %}
+    {% include "news/_subscribe_button.html" %}
+</div>
+<div class="row g-4">
+    <div class="col-lg-8">
+        {% for article in articles %}{% include "news/_article_card.html" %}{% empty %}<p class="text-muted">No published articles yet.</p>{% endfor %}
+        {% include "news/_pagination.html" with page=articles %}
+    </div>
+    <div class="col-lg-4">
+        <div class="card"><div class="card-body">
+            <h2 class="h6">Newsletters</h2>
+            <ul class="list-unstyled small mb-0">
+                {% for newsletter in newsletters %}<li><a href="{% url 'newsletter_detail' newsletter.id %}">{{ newsletter.title }}</a></li>{% empty %}<li class="text-muted">None yet</li>{% endfor %}
+            </ul>
+        </div></div>
+    </div>
+</div>
+{% endblock %}

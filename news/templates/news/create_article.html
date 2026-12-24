@@ -1,16 +1,14 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Create Article</title>
-</head>
-<body>
-    <h1>Create Article</h1>
-    <form method="post">
+{% extends "news/base.html" %}
+{% block title %}{% if article %}Edit Article{% else %}Create Article{% endif %}{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width: 46rem;">
+    <h1 class="h3">{% if article %}Edit Article{% else %}Create Article{% endif %}</h1>
+    {% if not article %}<p class="text-muted">Your article will be sent to an editor for approval. Leave the publisher empty to publish independently.</p>{% endif %}
+    <form method="post" novalidate>
         {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit">Create</button>
+        {% include "news/_form.html" %}
+        <button type="submit" class="btn btn-dark">{% if article %}Save changes{% else %}Submit for approval{% endif %}</button>
+        <a class="btn btn-link" href="{% if article %}{% url 'article_detail' article.id %}{% else %}{% url 'article_list' %}{% endif %}">Cancel</a>
     </form>
-    <a href="{% url 'article_list' %}">Back to List</a>
-</body>
-</html>
+</div>
+{% endblock %}

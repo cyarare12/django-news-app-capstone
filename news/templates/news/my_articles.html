@@ -1,0 +1,28 @@
+{% extends "news/base.html" %}
+{% block title %}My work{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 m-0">My work</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-sm btn-dark" href="{% url 'create_article' %}">Create Article</a>
+        <a class="btn btn-sm btn-outline-dark" href="{% url 'create_newsletter' %}">Create Newsletter</a>
+    </div>
+</div>
+<div class="row g-4">
+    <div class="col-lg-8">
+        <h2 class="h5">My articles</h2>
+        {% for article in articles %}{% include "news/_article_card.html" %}{% empty %}<p class="text-muted">You haven't written any articles yet.</p>{% endfor %}
+    </div>
+    <div class="col-lg-4">
+        <h2 class="h5">Publishers I write for</h2>
+        <ul class="list-group mb-4">
+            {% for publisher in publishers %}<li class="list-group-item">{{ publisher.name }}</li>{% empty %}<li class="list-group-item text-muted">None yet. An editor can assign you to a publisher; until then you can publish independently.</li>{% endfor %}
+        </ul>
+        <h2 class="h5">My newsletters</h2>
+        <ul class="list-group">
+            {% for newsletter in newsletters %}<li class="list-group-item"><a href="{% url 'newsletter_detail' newsletter.id %}">{{ newsletter.title }}</a></li>{% empty %}<li class="list-group-item text-muted">None yet</li>{% endfor %}
+        </ul>
+        <p class="small text-muted mt-3">You can edit an article until an editor approves it.</p>
+    </div>
+</div>
+{% endblock %}

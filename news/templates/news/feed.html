@@ -1,0 +1,40 @@
+{% extends "news/base.html" %}
+{% block title %}My feed{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <h1 class="h3">My feed</h1>
+        <p class="text-muted">Approved articles from the publishers and journalists you follow.</p>
+        {% for article in articles %}
+            {% include "news/_article_card.html" %}
+        {% empty %}
+            <div class="card"><div class="card-body">
+                <p>Your feed is empty. Subscribe to a few publishers or journalists to fill it.</p>
+                <a class="btn btn-dark btn-sm" href="{% url 'publisher_list' %}">Browse publishers</a>
+                <a class="btn btn-outline-dark btn-sm" href="{% url 'journalist_list' %}">Browse journalists</a>
+            </div></div>
+        {% endfor %}
+        {% include "news/_pagination.html" with page=articles %}
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-3"><div class="card-body">
+            <h2 class="h6">Publishers you follow</h2>
+            <ul class="list-unstyled small mb-0">
+                {% for publisher in publishers %}<li><a href="{% url 'publisher_detail' publisher.id %}">{{ publisher.name }}</a></li>{% empty %}<li class="text-muted">None yet</li>{% endfor %}
+            </ul>
+        </div></div>
+        <div class="card mb-3"><div class="card-body">
+            <h2 class="h6">Journalists you follow</h2>
+            <ul class="list-unstyled small mb-0">
+                {% for journalist in journalists %}<li><a href="{% url 'journalist_detail' journalist.id %}">{{ journalist.username }}</a></li>{% empty %}<li class="text-muted">None yet</li>{% endfor %}
+            </ul>
+        </div></div>
+        <div class="card"><div class="card-body">
+            <h2 class="h6">Latest newsletters for you</h2>
+            <ul class="list-unstyled small mb-0">
+                {% for newsletter in newsletters %}<li><a href="{% url 'newsletter_detail' newsletter.id %}">{{ newsletter.title }}</a></li>{% empty %}<li class="text-muted">None yet</li>{% endfor %}
+            </ul>
+        </div></div>
+    </div>
+</div>
+{% endblock %}

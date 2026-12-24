@@ -1,0 +1,9 @@
+{% extends "news/base.html" %}
+{% block title %}Page not found{% endblock %}
+{% block content %}
+<div class="mx-auto card" style="max-width: 32rem;"><div class="card-body">
+    <h1 class="h4">We couldn't find that page</h1>
+    <p>The article or page may have been deleted, or the link is mistyped.</p>
+    <a class="btn btn-dark btn-sm" href="{% url 'article_list' %}">Back to articles</a>
+</div></div>
+{% endblock %}

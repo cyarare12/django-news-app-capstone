@@ -1,18 +1,20 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Approve Article</title>
-</head>
-<body>
-    <h1>Approve Article</h1>
-    <h2>{{ article.title }}</h2>
-    <p>{{ article.content }}</p>
-    <p>Author: {{ article.author.username }}</p>
-    <form method="post">
+{% extends "news/base.html" %}
+{% block title %}Approve Article{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width: 46rem;">
+    <h1 class="h3">Approve Article</h1>
+    <div class="card my-3"><div class="card-body">
+        <div class="small text-uppercase text-danger fw-semibold">{% if article.publisher %}{{ article.publisher.name }}{% else %}Independent{% endif %}</div>
+        <h2 class="h4">{{ article.title }}</h2>
+        <p class="text-muted">Author: {{ article.author.username }} · submitted {{ article.created_at|date:"j F Y" }}</p>
+        <div class="article-body">{{ article.content|linebreaks }}</div>
+    </div></div>
+    <p class="small text-muted">Approving publishes the article, emails everyone subscribed to its publisher or journalist, and posts it to X if posting is switched on.</p>
+    <form method="post" class="d-flex gap-2">
         {% csrf_token %}
-        <button type="submit">Approve</button>
+        <button type="submit" class="btn btn-success">Approve</button>
+        <a class="btn btn-outline-dark" href="{% url 'edit_article' article.id %}">Edit first</a>
+        <a class="btn btn-link" href="{% url 'article_list' %}">Back to List</a>
     </form>
-    <a href="{% url 'article_list' %}">Back to List</a>
-</body>
-</html>
+</div>
+{% endblock %}

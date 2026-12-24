@@ -1,0 +1,17 @@
+{% extends "news/base.html" %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<div class="mx-auto card shadow-sm" style="max-width: 32rem;">
+    <div class="card-body">
+        <h1 class="h3 mb-3">Create an account</h1>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% include "news/_form.html" %}
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-dark">Register</button>
+                <button type="button" class="btn btn-outline-dark" onclick="window.location.href='{% url 'login' %}'">Back to Login</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

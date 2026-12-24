@@ -1,0 +1,17 @@
+{% extends "news/base.html" %}
+{% block title %}Newsletters{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 m-0">Newsletters</h1>
+</div>
+{% for newsletter in newsletters %}
+    <div class="card mb-3"><div class="card-body">
+        <h2 class="card-title h5"><a href="{% url 'newsletter_detail' newsletter.id %}">{{ newsletter.title }}</a></h2>
+        <p class="card-text">{{ newsletter.content|truncatewords:30 }}</p>
+        <div class="small text-muted">From {{ newsletter.author.username }}{% if newsletter.publisher %} at {{ newsletter.publisher.name }}{% endif %} · {{ newsletter.published_date|date:"j M Y" }}</div>
+    </div></div>
+{% empty %}
+    <p class="text-muted">No newsletters yet.</p>
+{% endfor %}
+{% include "news/_pagination.html" with page=newsletters %}
+{% endblock %}
