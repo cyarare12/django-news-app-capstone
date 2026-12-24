@@ -1,33 +1,40 @@
-# Dockerfile for Django News App
-# Uses Python 3.13 slim image for a smaller, faster build
+# Dockerfile for the Django News App
+#
+# Builds the web application image. The app needs a MariaDB database, so run
+# it with Docker Compose (docker-compose.yml), which starts both together:
+#
+#     docker compose up --build
+#
+# Then open http://localhost:8000
 
 FROM python:3.13-slim
 
-# Set working directory
+# Don't write .pyc files, and print logs straight away (no buffering).
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
 WORKDIR /app
 
-# Install system dependencies required for Pillow and other packages
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
-    libjpeg-dev \
-    zlib1g-dev \
+# System packages needed to build mysqlclient, the MariaDB driver.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential \
+        pkg-config \
+        libmariadb-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy requirements file and install Python dependencies
+# Install Python dependencies first, so Docker can cache this layer and only
+# reinstall them when requirements.txt changes.
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy the rest of the application code
+# Copy the application code (see .dockerignore for what is left out).
 COPY . .
+RUN chmod +x docker-entrypoint.sh
 
-# Expose the default Django development port
 EXPOSE 8000
 
-# Run database migrations and start the development server
-# NOTE: Replace the placeholder values in settings.py before running:
-#   SECRET_KEY, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD
-CMD ["sh", "-c", "\
-    python manage.py migrate && \
-    echo 'Starting Django development server on port 8000...' && \
-    python manage.py runserver 0.0.0.0:8000 \
-"]
+# The entrypoint waits for the database, runs the migrations and then runs
+# the command below.
+ENTRYPOINT ["./docker-entrypoint.sh"]
+CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
