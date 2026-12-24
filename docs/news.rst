@@ -8,10 +8,16 @@ Subpackages
    :maxdepth: 4
 
    news.management
-   news.migrations
 
 Submodules
 ----------
+
+news.access module
+------------------
+
+.. automodule:: news.access
+   :members:
+   :show-inheritance:
 
 news.admin module
 -----------------
@@ -19,7 +25,13 @@ news.admin module
 .. automodule:: news.admin
    :members:
    :show-inheritance:
-   :undoc-members:
+
+news.api\_views module
+----------------------
+
+.. automodule:: news.api_views
+   :members:
+   :show-inheritance:
 
 news.apps module
 ----------------
@@ -27,7 +39,13 @@ news.apps module
 .. automodule:: news.apps
    :members:
    :show-inheritance:
-   :undoc-members:
+
+news.feeds module
+-----------------
+
+.. automodule:: news.feeds
+   :members:
+   :show-inheritance:
 
 news.forms module
 -----------------
@@ -35,7 +53,13 @@ news.forms module
 .. automodule:: news.forms
    :members:
    :show-inheritance:
-   :undoc-members:
+
+news.groups module
+------------------
+
+.. automodule:: news.groups
+   :members:
+   :show-inheritance:
 
 news.models module
 ------------------
@@ -43,7 +67,13 @@ news.models module
 .. automodule:: news.models
    :members:
    :show-inheritance:
-   :undoc-members:
+
+news.notifications module
+-------------------------
+
+.. automodule:: news.notifications
+   :members:
+   :show-inheritance:
 
 news.serializers module
 -----------------------
@@ -51,7 +81,6 @@ news.serializers module
 .. automodule:: news.serializers
    :members:
    :show-inheritance:
-   :undoc-members:
 
 news.signals module
 -------------------
@@ -59,15 +88,6 @@ news.signals module
 .. automodule:: news.signals
    :members:
    :show-inheritance:
-   :undoc-members:
-
-news.tests module
------------------
-
-.. automodule:: news.tests
-   :members:
-   :show-inheritance:
-   :undoc-members:
 
 news.urls module
 ----------------
@@ -75,7 +95,6 @@ news.urls module
 .. automodule:: news.urls
    :members:
    :show-inheritance:
-   :undoc-members:
 
 news.views module
 -----------------
@@ -83,7 +102,13 @@ news.views module
 .. automodule:: news.views
    :members:
    :show-inheritance:
-   :undoc-members:
+
+news.x\_client module
+---------------------
+
+.. automodule:: news.x_client
+   :members:
+   :show-inheritance:
 
 Module contents
 ---------------
@@ -91,4 +116,3 @@ Module contents
 .. automodule:: news
    :members:
    :show-inheritance:
-   :undoc-members:

@@ -40,7 +40,15 @@ class XPostError(Exception):
 
 
 def weighted_length(text):
-    """Return the length of ``text`` as X counts it."""
+    """
+    Return the length of ``text`` as X counts it.
+
+    Args:
+        text (str): The text of a post, or part of one.
+
+    Returns:
+        int: The weighted length; X accepts at most 280.
+    """
 
     def weigh(part):
         """Add up the weight of each character."""
@@ -62,7 +70,16 @@ def weighted_length(text):
 
 
 def shorten(text, room):
-    """Trim ``text`` with an ellipsis so X counts at most ``room``."""
+    """
+    Trim ``text`` with an ellipsis so X counts at most ``room``.
+
+    Args:
+        text (str): The text to shorten.
+        room (int): The largest weighted length allowed.
+
+    Returns:
+        str: The text, unchanged if it already fits.
+    """
     if weighted_length(text) <= room:
         return text
     text = text[:room]
@@ -72,7 +89,15 @@ def shorten(text, room):
 
 
 def build_article_post(article):
-    """Return the text posted on X, short enough for X to accept it."""
+    """
+    Return the text posted on X, short enough for X to accept it.
+
+    Args:
+        article (Article): The approved article to announce.
+
+    Returns:
+        str: The title, a teaser and the byline.
+    """
     byline = f'By {article.author.username}'
     if article.publisher:
         byline += f' for {article.publisher.name}'
@@ -84,7 +109,15 @@ def build_article_post(article):
 
 
 def _oauth():
-    """Build the OAuth 1.0a signer from settings, or raise XPostError."""
+    """
+    Build the OAuth 1.0a signer from settings.
+
+    Returns:
+        OAuth1: The object that signs requests to X.
+
+    Raises:
+        XPostError: If any of the four X keys is missing.
+    """
     keys = (
         settings.X_API_KEY,
         settings.X_API_SECRET,

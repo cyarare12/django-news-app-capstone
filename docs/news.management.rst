@@ -15,4 +15,3 @@ Module contents
 .. automodule:: news.management
    :members:
    :show-inheritance:
-   :undoc-members:

@@ -39,7 +39,12 @@
   </form>
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
-              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+              <p class="caption" role="heading"><span class="caption-text">User guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../overview.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api.html">REST API</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Code reference</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../modules.html">news</a></li>
 </ul>
@@ -69,70 +74,211 @@
            <div itemprop="articleBody">
              
   <h1>Source code for news.forms</h1><div class="highlight"><pre>
-<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">django</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Article</span><span class="p">,</span> <span class="n">Newsletter</span><span class="p">,</span> <span class="n">Publisher</span>
+<span></span><span class="sd">"""Forms for registration, articles, newsletters and publishers."""</span>
 
-<span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">Django forms for the news application.</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.contrib.auth.forms</span><span class="w"> </span><span class="kn">import</span> <span class="n">UserCreationForm</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.db.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Q</span>
 
-<span class="sd">This module provides ModelForm classes for creating and editing</span>
-<span class="sd">news-related objects through the web interface.</span>
-<span class="sd">&quot;&quot;&quot;</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Article</span><span class="p">,</span> <span class="n">CustomUser</span><span class="p">,</span> <span class="n">Newsletter</span><span class="p">,</span> <span class="n">Publisher</span>
+
+
+<div class="viewcode-block" id="BootstrapFormMixin">
+<a class="viewcode-back" href="../../news.html#news.forms.BootstrapFormMixin">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">BootstrapFormMixin</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Give every form widget Bootstrap's styling classes."""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Build the form, then add a CSS class to each widget."""</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">fields</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="n">widget</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">widget</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="p">(</span><span class="n">forms</span><span class="o">.</span><span class="n">RadioSelect</span><span class="p">,</span> <span class="n">forms</span><span class="o">.</span><span class="n">CheckboxInput</span><span class="p">)):</span>
+                <span class="k">continue</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="n">forms</span><span class="o">.</span><span class="n">Select</span><span class="p">):</span>
+                <span class="n">widget</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s1">'class'</span><span class="p">,</span> <span class="s1">'form-select'</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">widget</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s1">'class'</span><span class="p">,</span> <span class="s1">'form-control'</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="RegistrationForm">
+<a class="viewcode-back" href="../../news.html#news.forms.RegistrationForm">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">RegistrationForm</span><span class="p">(</span><span class="n">BootstrapFormMixin</span><span class="p">,</span> <span class="n">UserCreationForm</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Sign-up form for new users.</span>
+
+<span class="sd">    Asks for a username, email address, role and password. Saving the user</span>
+<span class="sd">    puts them in the group for their role (see CustomUser.save).</span>
+<span class="sd">    """</span>
+
+    <span class="n">email</span> <span class="o">=</span> <span class="n">forms</span><span class="o">.</span><span class="n">EmailField</span><span class="p">(</span>
+        <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">help_text</span><span class="o">=</span><span class="s1">'Used for password resets and article notifications.'</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">role</span> <span class="o">=</span> <span class="n">forms</span><span class="o">.</span><span class="n">ChoiceField</span><span class="p">(</span>
+        <span class="n">choices</span><span class="o">=</span><span class="n">CustomUser</span><span class="o">.</span><span class="n">ROLE_CHOICES</span><span class="p">,</span>
+        <span class="n">initial</span><span class="o">=</span><span class="s1">'reader'</span><span class="p">,</span>
+        <span class="n">widget</span><span class="o">=</span><span class="n">forms</span><span class="o">.</span><span class="n">RadioSelect</span><span class="p">,</span>
+        <span class="n">help_text</span><span class="o">=</span><span class="s1">'Readers follow content, journalists write it and '</span>
+        <span class="s1">'editors approve it.'</span><span class="p">,</span>
+    <span class="p">)</span>
+
+<div class="viewcode-block" id="RegistrationForm.Meta">
+<a class="viewcode-back" href="../../news.html#news.forms.RegistrationForm.Meta">[docs]</a>
+    <span class="k">class</span><span class="w"> </span><span class="nc">Meta</span><span class="p">(</span><span class="n">UserCreationForm</span><span class="o">.</span><span class="n">Meta</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Model and fields used by the registration form."""</span>
+
+        <span class="n">model</span> <span class="o">=</span> <span class="n">CustomUser</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'username'</span><span class="p">,</span> <span class="s1">'email'</span><span class="p">,</span> <span class="s1">'role'</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="RegistrationForm.clean_email">
+<a class="viewcode-back" href="../../news.html#news.forms.RegistrationForm.clean_email">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">clean_email</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Reject an email address that is already used by another account."""</span>
+        <span class="n">email</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cleaned_data</span><span class="p">[</span><span class="s1">'email'</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">CustomUser</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">email__iexact</span><span class="o">=</span><span class="n">email</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="n">forms</span><span class="o">.</span><span class="n">ValidationError</span><span class="p">(</span>
+                <span class="s1">'An account with this email address already exists.'</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">email</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="PublisherChoiceMixin">
+<a class="viewcode-back" href="../../news.html#news.forms.PublisherChoiceMixin">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">PublisherChoiceMixin</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Limit a form's publisher field to what the author may choose.</span>
+
+<span class="sd">    Journalists choose from the publishers they write for, or leave the</span>
+<span class="sd">    field empty to publish independently. The item's current publisher</span>
+<span class="sd">    stays available, so editing never moves it by accident.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="n">author</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Limit the publisher choices to the author's publishers."""</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="n">field</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fields</span><span class="p">[</span><span class="s1">'publisher'</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">author</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">author</span><span class="o">.</span><span class="n">is_journalist</span><span class="p">:</span>
+            <span class="n">field</span><span class="o">.</span><span class="n">queryset</span> <span class="o">=</span> <span class="n">Publisher</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span>
+                <span class="n">Q</span><span class="p">(</span><span class="n">journalists</span><span class="o">=</span><span class="n">author</span><span class="p">)</span> <span class="o">|</span> <span class="n">Q</span><span class="p">(</span><span class="n">pk</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">instance</span><span class="o">.</span><span class="n">publisher_id</span><span class="p">)</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">distinct</span><span class="p">()</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">field</span><span class="o">.</span><span class="n">queryset</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+                <span class="n">field</span><span class="o">.</span><span class="n">help_text</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="s1">'No editor has assigned you to a publisher yet, so this '</span>
+                    <span class="s1">'will be independent work.'</span>
+                <span class="p">)</span>
+        <span class="n">field</span><span class="o">.</span><span class="n">required</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">field</span><span class="o">.</span><span class="n">empty_label</span> <span class="o">=</span> <span class="s1">'Independent (no publisher)'</span></div>
+
 
 
 <div class="viewcode-block" id="ArticleForm">
 <a class="viewcode-back" href="../../news.html#news.forms.ArticleForm">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">ArticleForm</span><span class="p">(</span><span class="n">forms</span><span class="o">.</span><span class="n">ModelForm</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Form for creating and editing news articles.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ArticleForm</span><span class="p">(</span><span class="n">PublisherChoiceMixin</span><span class="p">,</span> <span class="n">BootstrapFormMixin</span><span class="p">,</span> <span class="n">forms</span><span class="o">.</span><span class="n">ModelForm</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Form for writing or editing an article."""</span>
 
-<span class="sd">    Fields:</span>
-<span class="sd">        title (CharField): The headline of the article.</span>
-<span class="sd">        content (TextField): The body content of the article.</span>
-<span class="sd">        publisher (ForeignKey): The publisher associated with the article.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
 <div class="viewcode-block" id="ArticleForm.Meta">
 <a class="viewcode-back" href="../../news.html#news.forms.ArticleForm.Meta">[docs]</a>
     <span class="k">class</span><span class="w"> </span><span class="nc">Meta</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Model and fields used by the article form."""</span>
+
         <span class="n">model</span> <span class="o">=</span> <span class="n">Article</span>
-        <span class="n">fields</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;title&#39;</span><span class="p">,</span> <span class="s1">&#39;content&#39;</span><span class="p">,</span> <span class="s1">&#39;publisher&#39;</span><span class="p">]</span></div>
+        <span class="n">fields</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'title'</span><span class="p">,</span> <span class="s1">'content'</span><span class="p">,</span> <span class="s1">'publisher'</span><span class="p">]</span>
+        <span class="n">widgets</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'content'</span><span class="p">:</span> <span class="n">forms</span><span class="o">.</span><span class="n">Textarea</span><span class="p">(</span><span class="n">attrs</span><span class="o">=</span><span class="p">{</span><span class="s1">'rows'</span><span class="p">:</span> <span class="mi">12</span><span class="p">})}</span></div>
 </div>
 
 
 
 <div class="viewcode-block" id="NewsletterForm">
 <a class="viewcode-back" href="../../news.html#news.forms.NewsletterForm">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">NewsletterForm</span><span class="p">(</span><span class="n">forms</span><span class="o">.</span><span class="n">ModelForm</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Form for creating and editing newsletters.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">NewsletterForm</span><span class="p">(</span>
+    <span class="n">PublisherChoiceMixin</span><span class="p">,</span> <span class="n">BootstrapFormMixin</span><span class="p">,</span> <span class="n">forms</span><span class="o">.</span><span class="n">ModelForm</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Form for writing or editing a newsletter."""</span>
 
-<span class="sd">    Fields:</span>
-<span class="sd">        title (CharField): The newsletter title.</span>
-<span class="sd">        content (TextField): The newsletter body content.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
 <div class="viewcode-block" id="NewsletterForm.Meta">
 <a class="viewcode-back" href="../../news.html#news.forms.NewsletterForm.Meta">[docs]</a>
     <span class="k">class</span><span class="w"> </span><span class="nc">Meta</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Model and fields used by the newsletter form."""</span>
+
         <span class="n">model</span> <span class="o">=</span> <span class="n">Newsletter</span>
-        <span class="n">fields</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;title&#39;</span><span class="p">,</span> <span class="s1">&#39;content&#39;</span><span class="p">]</span></div>
+        <span class="n">fields</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'title'</span><span class="p">,</span> <span class="s1">'content'</span><span class="p">,</span> <span class="s1">'publisher'</span><span class="p">]</span>
+        <span class="n">widgets</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'content'</span><span class="p">:</span> <span class="n">forms</span><span class="o">.</span><span class="n">Textarea</span><span class="p">(</span><span class="n">attrs</span><span class="o">=</span><span class="p">{</span><span class="s1">'rows'</span><span class="p">:</span> <span class="mi">10</span><span class="p">})}</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="PublisherStaffForm">
+<a class="viewcode-back" href="../../news.html#news.forms.PublisherStaffForm">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">PublisherStaffForm</span><span class="p">(</span><span class="n">BootstrapFormMixin</span><span class="p">,</span> <span class="n">forms</span><span class="o">.</span><span class="n">ModelForm</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Form for assigning editors and journalists to a publisher."""</span>
+
+<div class="viewcode-block" id="PublisherStaffForm.Meta">
+<a class="viewcode-back" href="../../news.html#news.forms.PublisherStaffForm.Meta">[docs]</a>
+    <span class="k">class</span><span class="w"> </span><span class="nc">Meta</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Model and fields used by the staff form."""</span>
+
+        <span class="n">model</span> <span class="o">=</span> <span class="n">Publisher</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'editors'</span><span class="p">,</span> <span class="s1">'journalists'</span><span class="p">]</span>
+        <span class="n">widgets</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s1">'editors'</span><span class="p">:</span> <span class="n">forms</span><span class="o">.</span><span class="n">CheckboxSelectMultiple</span><span class="p">,</span>
+            <span class="s1">'journalists'</span><span class="p">:</span> <span class="n">forms</span><span class="o">.</span><span class="n">CheckboxSelectMultiple</span><span class="p">,</span>
+        <span class="p">}</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Explain an empty list of journalists."""</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="n">journalists</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fields</span><span class="p">[</span><span class="s1">'journalists'</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">journalists</span><span class="o">.</span><span class="n">queryset</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="n">journalists</span><span class="o">.</span><span class="n">help_text</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="s1">'They can submit articles and newsletters for this publisher.'</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">journalists</span><span class="o">.</span><span class="n">help_text</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="s1">'No journalists have registered yet. You can assign them '</span>
+                <span class="s1">'later.'</span>
+            <span class="p">)</span>
+
+<div class="viewcode-block" id="PublisherStaffForm.clean_editors">
+<a class="viewcode-back" href="../../news.html#news.forms.PublisherStaffForm.clean_editors">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">clean_editors</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Require an editor, because editors oversee every publisher."""</span>
+        <span class="n">editors</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cleaned_data</span><span class="p">[</span><span class="s1">'editors'</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">editors</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">forms</span><span class="o">.</span><span class="n">ValidationError</span><span class="p">(</span><span class="s1">'Choose at least one editor.'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">editors</span></div>
 </div>
 
 
 
 <div class="viewcode-block" id="PublisherForm">
 <a class="viewcode-back" href="../../news.html#news.forms.PublisherForm">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">PublisherForm</span><span class="p">(</span><span class="n">forms</span><span class="o">.</span><span class="n">ModelForm</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Form for creating and editing news publishers.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PublisherForm</span><span class="p">(</span><span class="n">PublisherStaffForm</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Form for creating a publisher and assigning its first staff."""</span>
 
-<span class="sd">    Fields:</span>
-<span class="sd">        name (CharField): The name of the publishing organisation.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
 <div class="viewcode-block" id="PublisherForm.Meta">
 <a class="viewcode-back" href="../../news.html#news.forms.PublisherForm.Meta">[docs]</a>
-    <span class="k">class</span><span class="w"> </span><span class="nc">Meta</span><span class="p">:</span>
-        <span class="n">model</span> <span class="o">=</span> <span class="n">Publisher</span>
-        <span class="n">fields</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;name&#39;</span><span class="p">]</span></div>
+    <span class="k">class</span><span class="w"> </span><span class="nc">Meta</span><span class="p">(</span><span class="n">PublisherStaffForm</span><span class="o">.</span><span class="n">Meta</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Add the name to the staff fields."""</span>
+
+        <span class="n">fields</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'name'</span><span class="p">,</span> <span class="s1">'editors'</span><span class="p">,</span> <span class="s1">'journalists'</span><span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="PublisherForm.clean_name">
+<a class="viewcode-back" href="../../news.html#news.forms.PublisherForm.clean_name">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">clean_name</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Reject a publisher name that already exists (case-insensitive)."""</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cleaned_data</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">Publisher</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">name__iexact</span><span class="o">=</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="n">forms</span><span class="o">.</span><span class="n">ValidationError</span><span class="p">(</span>
+                <span class="s1">'A publisher with this name already exists.'</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">name</span></div>
 </div>
 
 </pre></div>

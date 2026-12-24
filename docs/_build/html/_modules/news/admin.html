@@ -39,7 +39,12 @@
   </form>
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
-              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+              <p class="caption" role="heading"><span class="caption-text">User guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../overview.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api.html">REST API</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Code reference</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../modules.html">news</a></li>
 </ul>
@@ -69,30 +74,66 @@
            <div itemprop="articleBody">
              
   <h1>Source code for news.admin</h1><div class="highlight"><pre>
-<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">django.contrib</span><span class="w"> </span><span class="kn">import</span> <span class="n">admin</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">news.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">CustomUser</span><span class="p">,</span> <span class="n">Publisher</span><span class="p">,</span> <span class="n">Article</span><span class="p">,</span> <span class="n">Newsletter</span>
+<span></span><span class="sd">"""Django admin setup for users, publishers, articles and newsletters."""</span>
 
-<span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">Django admin configuration for the news application.</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.contrib</span><span class="w"> </span><span class="kn">import</span> <span class="n">admin</span><span class="p">,</span> <span class="n">messages</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.contrib.auth.admin</span><span class="w"> </span><span class="kn">import</span> <span class="n">UserAdmin</span>
 
-<span class="sd">Registers the CustomUser, Publisher, Article, and Newsletter models</span>
-<span class="sd">with the Django admin site so they can be managed through the admin interface.</span>
-<span class="sd">&quot;&quot;&quot;</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">news.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Article</span><span class="p">,</span> <span class="n">CustomUser</span><span class="p">,</span> <span class="n">Newsletter</span><span class="p">,</span> <span class="n">Publisher</span>
 
 
 <div class="viewcode-block" id="CustomUserAdmin">
 <a class="viewcode-back" href="../../news.html#news.admin.CustomUserAdmin">[docs]</a>
 <span class="nd">@admin</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">CustomUser</span><span class="p">)</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">CustomUserAdmin</span><span class="p">(</span><span class="n">admin</span><span class="o">.</span><span class="n">ModelAdmin</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Admin interface for the CustomUser model.</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CustomUserAdmin</span><span class="p">(</span><span class="n">UserAdmin</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Manage users, their role and their role-specific fields.</span>
 
-<span class="sd">    Displays username, email, and role. Allows filtering by role and</span>
-<span class="sd">    searching by username or email address.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">list_display</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;username&#39;</span><span class="p">,</span> <span class="s1">&#39;email&#39;</span><span class="p">,</span> <span class="s1">&#39;role&#39;</span><span class="p">)</span>
-    <span class="n">list_filter</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;role&#39;</span><span class="p">,)</span>
-    <span class="n">search_fields</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;username&#39;</span><span class="p">,</span> <span class="s1">&#39;email&#39;</span><span class="p">)</span></div>
+<span class="sd">    Built on Django's UserAdmin for proper password handling. Saving a user</span>
+<span class="sd">    moves them into the group for their role.</span>
+<span class="sd">    """</span>
+
+    <span class="n">list_display</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'username'</span><span class="p">,</span> <span class="s1">'email'</span><span class="p">,</span> <span class="s1">'role'</span><span class="p">,</span> <span class="s1">'is_active'</span><span class="p">)</span>
+    <span class="n">list_filter</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'role'</span><span class="p">,</span> <span class="s1">'is_active'</span><span class="p">,</span> <span class="s1">'is_staff'</span><span class="p">)</span>
+    <span class="n">search_fields</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'username'</span><span class="p">,</span> <span class="s1">'email'</span><span class="p">)</span>
+    <span class="n">fieldsets</span> <span class="o">=</span> <span class="n">UserAdmin</span><span class="o">.</span><span class="n">fieldsets</span> <span class="o">+</span> <span class="p">(</span>
+        <span class="p">(</span><span class="s1">'Role'</span><span class="p">,</span> <span class="p">{</span><span class="s1">'fields'</span><span class="p">:</span> <span class="p">(</span><span class="s1">'role'</span><span class="p">,)}),</span>
+        <span class="p">(</span>
+            <span class="s1">'Reader subscriptions'</span><span class="p">,</span>
+            <span class="p">{</span>
+                <span class="s1">'fields'</span><span class="p">:</span> <span class="p">(</span><span class="s1">'subscribed_publishers'</span><span class="p">,</span> <span class="s1">'subscribed_journalists'</span><span class="p">),</span>
+            <span class="p">},</span>
+        <span class="p">),</span>
+        <span class="p">(</span>
+            <span class="s1">'Journalist content'</span><span class="p">,</span>
+            <span class="p">{</span>
+                <span class="s1">'fields'</span><span class="p">:</span> <span class="p">(</span><span class="s1">'independent_articles'</span><span class="p">,</span> <span class="s1">'independent_newsletters'</span><span class="p">),</span>
+            <span class="p">},</span>
+        <span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">add_fieldsets</span> <span class="o">=</span> <span class="n">UserAdmin</span><span class="o">.</span><span class="n">add_fieldsets</span> <span class="o">+</span> <span class="p">(</span>
+        <span class="p">(</span><span class="s1">'Role'</span><span class="p">,</span> <span class="p">{</span><span class="s1">'fields'</span><span class="p">:</span> <span class="p">(</span><span class="s1">'email'</span><span class="p">,</span> <span class="s1">'role'</span><span class="p">)}),</span>
+    <span class="p">)</span>
+    <span class="n">filter_horizontal</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s1">'groups'</span><span class="p">,</span>
+        <span class="s1">'user_permissions'</span><span class="p">,</span>
+        <span class="s1">'subscribed_publishers'</span><span class="p">,</span>
+        <span class="s1">'subscribed_journalists'</span><span class="p">,</span>
+        <span class="s1">'independent_articles'</span><span class="p">,</span>
+        <span class="s1">'independent_newsletters'</span><span class="p">,</span>
+    <span class="p">)</span>
+
+<div class="viewcode-block" id="CustomUserAdmin.save_related">
+<a class="viewcode-back" href="../../news.html#news.admin.CustomUserAdmin.save_related">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_related</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">form</span><span class="p">,</span> <span class="n">formsets</span><span class="p">,</span> <span class="n">change</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Re-apply the role group after the many-to-many fields are saved.</span>
+
+<span class="sd">        The admin form rewrites the groups after CustomUser.save runs.</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">save_related</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">form</span><span class="p">,</span> <span class="n">formsets</span><span class="p">,</span> <span class="n">change</span><span class="p">)</span>
+        <span class="n">form</span><span class="o">.</span><span class="n">instance</span><span class="o">.</span><span class="n">save</span><span class="p">()</span></div>
+</div>
 
 
 
@@ -100,13 +141,11 @@
 <a class="viewcode-back" href="../../news.html#news.admin.PublisherAdmin">[docs]</a>
 <span class="nd">@admin</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">Publisher</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">PublisherAdmin</span><span class="p">(</span><span class="n">admin</span><span class="o">.</span><span class="n">ModelAdmin</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Admin interface for the Publisher model.</span>
+<span class="w">    </span><span class="sd">"""Manage publishers and their editors and journalists."""</span>
 
-<span class="sd">    Displays the publisher name with a search field.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">list_display</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;name&#39;</span><span class="p">,)</span>
-    <span class="n">search_fields</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;name&#39;</span><span class="p">,)</span></div>
+    <span class="n">list_display</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'name'</span><span class="p">,)</span>
+    <span class="n">search_fields</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'name'</span><span class="p">,)</span>
+    <span class="n">filter_horizontal</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'editors'</span><span class="p">,</span> <span class="s1">'journalists'</span><span class="p">)</span></div>
 
 
 
@@ -114,16 +153,35 @@
 <a class="viewcode-back" href="../../news.html#news.admin.ArticleAdmin">[docs]</a>
 <span class="nd">@admin</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">Article</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">ArticleAdmin</span><span class="p">(</span><span class="n">admin</span><span class="o">.</span><span class="n">ModelAdmin</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Admin interface for the Article model.</span>
+<span class="w">    </span><span class="sd">"""Manage articles; the bulk action approves and notifies subscribers."""</span>
 
-<span class="sd">    Displays title, author, publisher, approval status, and publication date.</span>
-<span class="sd">    Supports filtering by approval status and publication date, and full-text</span>
-<span class="sd">    searching by title and content.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">list_display</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;title&#39;</span><span class="p">,</span> <span class="s1">&#39;author&#39;</span><span class="p">,</span> <span class="s1">&#39;publisher&#39;</span><span class="p">,</span> <span class="s1">&#39;approved&#39;</span><span class="p">,</span> <span class="s1">&#39;published_date&#39;</span><span class="p">)</span>
-    <span class="n">list_filter</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;approved&#39;</span><span class="p">,</span> <span class="s1">&#39;published_date&#39;</span><span class="p">)</span>
-    <span class="n">search_fields</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;title&#39;</span><span class="p">,</span> <span class="s1">&#39;content&#39;</span><span class="p">)</span></div>
+    <span class="n">list_display</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s1">'title'</span><span class="p">,</span>
+        <span class="s1">'author'</span><span class="p">,</span>
+        <span class="s1">'publisher'</span><span class="p">,</span>
+        <span class="s1">'approved'</span><span class="p">,</span>
+        <span class="s1">'created_at'</span><span class="p">,</span>
+        <span class="s1">'published_date'</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">list_filter</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'approved'</span><span class="p">,</span> <span class="s1">'published_date'</span><span class="p">)</span>
+    <span class="n">search_fields</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'title'</span><span class="p">,</span> <span class="s1">'content'</span><span class="p">)</span>
+    <span class="n">readonly_fields</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'created_at'</span><span class="p">,</span> <span class="s1">'published_date'</span><span class="p">)</span>
+    <span class="n">actions</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'approve_selected'</span><span class="p">]</span>
+
+<div class="viewcode-block" id="ArticleAdmin.approve_selected">
+<a class="viewcode-back" href="../../news.html#news.admin.ArticleAdmin.approve_selected">[docs]</a>
+    <span class="nd">@admin</span><span class="o">.</span><span class="n">action</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s1">'Approve selected articles (emails and X)'</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">approve_selected</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">queryset</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Approve each pending article one by one so the signals fire."""</span>
+        <span class="n">count</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">article</span> <span class="ow">in</span> <span class="n">queryset</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">approved</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+            <span class="n">article</span><span class="o">.</span><span class="n">approved</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">article</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
+            <span class="n">count</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">message_user</span><span class="p">(</span>
+            <span class="n">request</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">count</span><span class="si">}</span><span class="s1"> article(s) approved.'</span><span class="p">,</span> <span class="n">messages</span><span class="o">.</span><span class="n">SUCCESS</span>
+        <span class="p">)</span></div>
+</div>
 
 
 
@@ -131,16 +189,11 @@
 <a class="viewcode-back" href="../../news.html#news.admin.NewsletterAdmin">[docs]</a>
 <span class="nd">@admin</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">Newsletter</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">NewsletterAdmin</span><span class="p">(</span><span class="n">admin</span><span class="o">.</span><span class="n">ModelAdmin</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Admin interface for the Newsletter model.</span>
+<span class="w">    </span><span class="sd">"""Manage newsletters."""</span>
 
-<span class="sd">    Displays title, publisher, and publication date.</span>
-<span class="sd">    Supports filtering by publication date and full-text searching by title</span>
-<span class="sd">    and content.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">list_display</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;title&#39;</span><span class="p">,</span> <span class="s1">&#39;publisher&#39;</span><span class="p">,</span> <span class="s1">&#39;published_date&#39;</span><span class="p">)</span>
-    <span class="n">list_filter</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;published_date&#39;</span><span class="p">,)</span>
-    <span class="n">search_fields</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;title&#39;</span><span class="p">,</span> <span class="s1">&#39;content&#39;</span><span class="p">)</span></div>
+    <span class="n">list_display</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'title'</span><span class="p">,</span> <span class="s1">'author'</span><span class="p">,</span> <span class="s1">'publisher'</span><span class="p">,</span> <span class="s1">'published_date'</span><span class="p">)</span>
+    <span class="n">list_filter</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'published_date'</span><span class="p">,)</span>
+    <span class="n">search_fields</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'title'</span><span class="p">,</span> <span class="s1">'content'</span><span class="p">)</span></div>
 
 </pre></div>
 

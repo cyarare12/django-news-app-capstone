@@ -22,7 +22,15 @@ from .models import Publisher
 
 
 def is_editor(user):
-    """Return True for editors and superusers."""
+    """
+    Return True for editors and superusers.
+
+    Args:
+        user (CustomUser): The logged-in user.
+
+    Returns:
+        bool: Whether the user may act as an editor.
+    """
     return user.is_superuser or getattr(user, 'role', None) == 'editor'
 
 
@@ -84,14 +92,32 @@ def can_edit_article(user, article):
 
 
 def can_delete_article(user, article):
-    """Journalists may delete their own articles, editors any they oversee."""
+    """
+    Journalists may delete their own articles, editors any they oversee.
+
+    Args:
+        user (CustomUser): The logged-in user.
+        article (Article): The article to delete.
+
+    Returns:
+        bool: Whether the user may delete the article.
+    """
     if not user.has_perm('news.delete_article'):
         return False
     return article.author_id == user.pk or oversees(user, article)
 
 
 def can_approve_article(user, article):
-    """Only the responsible editors may approve, and only pending articles."""
+    """
+    Only the responsible editors may approve, and only pending articles.
+
+    Args:
+        user (CustomUser): The logged-in user.
+        article (Article): The article to approve.
+
+    Returns:
+        bool: Whether the user may approve the article.
+    """
     return (
         not article.approved
         and user.has_perm('news.change_article')
@@ -112,12 +138,29 @@ def can_change_newsletter(user, newsletter, action='change'):
 
 
 def can_manage_publisher(user, publisher):
-    """Return True if ``user`` may choose the publisher's staff."""
+    """
+    Return True if ``user`` may choose the publisher's staff.
+
+    Args:
+        user (CustomUser): The logged-in user.
+        publisher (Publisher): The publisher whose staff would change.
+
+    Returns:
+        bool: Whether the user may assign editors and journalists.
+    """
     return overseen_publishers(user).filter(pk=publisher.pk).exists()
 
 
 def require(allowed):
-    """Raise PermissionDenied (HTTP 403) unless ``allowed`` is True."""
+    """
+    Stop the request unless ``allowed`` is True.
+
+    Args:
+        allowed (bool): The result of one of the checks above.
+
+    Raises:
+        PermissionDenied: If ``allowed`` is False; Django answers with 403.
+    """
     if not allowed:
         raise PermissionDenied
 

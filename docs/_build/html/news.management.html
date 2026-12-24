@@ -42,25 +42,34 @@
   </form>
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
-              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+              <p class="caption" role="heading"><span class="caption-text">User guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="overview.html">Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api.html">REST API</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Code reference</span></p>
 <ul class="current">
 <li class="toctree-l1 current"><a class="reference internal" href="modules.html">news</a><ul class="current">
 <li class="toctree-l2 current"><a class="reference internal" href="news.html">news package</a><ul class="current">
 <li class="toctree-l3 current"><a class="reference internal" href="news.html#subpackages">Subpackages</a><ul class="current">
 <li class="toctree-l4 current"><a class="current reference internal" href="#">news.management package</a></li>
-<li class="toctree-l4"><a class="reference internal" href="news.migrations.html">news.migrations package</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="news.html#submodules">Submodules</a></li>
+<li class="toctree-l3"><a class="reference internal" href="news.html#module-news.access">news.access module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="news.html#module-news.admin">news.admin module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="news.html#module-news.api_views">news.api_views module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="news.html#module-news.apps">news.apps module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="news.html#module-news.feeds">news.feeds module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="news.html#module-news.forms">news.forms module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="news.html#module-news.groups">news.groups module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="news.html#module-news.models">news.models module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="news.html#module-news.notifications">news.notifications module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="news.html#module-news.serializers">news.serializers module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="news.html#module-news.signals">news.signals module</a></li>
-<li class="toctree-l3"><a class="reference internal" href="news.html#module-news.tests">news.tests module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="news.html#module-news.urls">news.urls module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="news.html#module-news.views">news.views module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="news.html#module-news.x_client">news.x_client module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="news.html#module-news">Module contents</a></li>
 </ul>
 </li>
@@ -102,10 +111,17 @@
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="news.management.commands.html">news.management.commands package</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="news.management.commands.html#submodules">Submodules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="news.management.commands.html#module-news.management.commands.seed_demo">news.management.commands.seed_demo module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="news.management.commands.html#news.management.commands.seed_demo.Command"><code class="docutils literal notranslate"><span class="pre">Command</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="news.management.commands.html#news.management.commands.seed_demo.Command.add_arguments"><code class="docutils literal notranslate"><span class="pre">Command.add_arguments()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="news.management.commands.html#news.management.commands.seed_demo.Command.handle"><code class="docutils literal notranslate"><span class="pre">Command.handle()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="news.management.commands.html#module-news.management.commands.setup_groups">news.management.commands.setup_groups module</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="news.management.commands.html#news.management.commands.setup_groups.Command"><code class="docutils literal notranslate"><span class="pre">Command</span></code></a><ul>
 <li class="toctree-l4"><a class="reference internal" href="news.management.commands.html#news.management.commands.setup_groups.Command.handle"><code class="docutils literal notranslate"><span class="pre">Command.handle()</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="news.management.commands.html#news.management.commands.setup_groups.Command.help"><code class="docutils literal notranslate"><span class="pre">Command.help</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -118,6 +134,7 @@
 </section>
 <section id="module-news.management">
 <span id="module-contents"></span><h2>Module contents<a class="headerlink" href="#module-news.management" title="Link to this heading"></a></h2>
+<p>Custom management commands for the news app.</p>
 </section>
 </section>
 
