@@ -136,6 +136,7 @@
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="#module-news.signals">news.signals module</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#news.signals.is_silent"><code class="docutils literal notranslate"><span class="pre">is_silent()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#news.signals.prepare_approval"><code class="docutils literal notranslate"><span class="pre">prepare_approval()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#news.signals.article_approved"><code class="docutils literal notranslate"><span class="pre">article_approved()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#news.signals.newsletter_published"><code class="docutils literal notranslate"><span class="pre">newsletter_published()</span></code></a></li>
@@ -166,6 +167,7 @@
 <li class="toctree-l4"><a class="reference internal" href="#news.views.toggle_journalist_subscription"><code class="docutils literal notranslate"><span class="pre">toggle_journalist_subscription()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#news.views.newsletter_list"><code class="docutils literal notranslate"><span class="pre">newsletter_list()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#news.views.newsletter_detail"><code class="docutils literal notranslate"><span class="pre">newsletter_detail()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#news.views.report_newsletter_delivery"><code class="docutils literal notranslate"><span class="pre">report_newsletter_delivery()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#news.views.create_newsletter"><code class="docutils literal notranslate"><span class="pre">create_newsletter()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#news.views.edit_newsletter"><code class="docutils literal notranslate"><span class="pre">edit_newsletter()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#news.views.delete_newsletter"><code class="docutils literal notranslate"><span class="pre">delete_newsletter()</span></code></a></li>
@@ -918,7 +920,8 @@ the extra work.</p>
 <dd><p>Put the user in their role’s group and empty other roles’ fields.</p>
 <p>A many-to-many field can’t hold a literal <code class="docutils literal notranslate"><span class="pre">None</span></code>; having no
 linked rows is its equivalent, so <code class="docutils literal notranslate"><span class="pre">clear()</span></code> is used. Editors
-have neither the reader fields nor the journalist fields.</p>
+have neither the reader fields nor the journalist fields. Someone
+who stops being a journalist also loses their followers.</p>
 </dd></dl>
 
 <dl class="py exception">
@@ -1200,6 +1203,14 @@ and publisher.</p></li>
 journalist’s <code class="docutils literal notranslate"><span class="pre">independent_*</span></code> fields, wherever they were saved from.</p></li>
 </ul>
 <dl class="py function">
+<dt class="sig sig-object py" id="news.signals.is_silent">
+<span class="sig-prename descclassname"><span class="pre">news.signals.</span></span><span class="sig-name descname"><span class="pre">is_silent</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">instance</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">signal_kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/news/signals.html#is_silent"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#news.signals.is_silent" title="Link to this definition"></a></dt>
+<dd><p>Return True if saving <code class="docutils literal notranslate"><span class="pre">instance</span></code> must not notify anyone.</p>
+<p>That is the case for demo data, and when <code class="docutils literal notranslate"><span class="pre">loaddata</span></code> restores a backup
+(Django then sends the signal with <code class="docutils literal notranslate"><span class="pre">raw=True</span></code>).</p>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="news.signals.prepare_approval">
 <span class="sig-prename descclassname"><span class="pre">news.signals.</span></span><span class="sig-name descname"><span class="pre">prepare_approval</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sender</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">instance</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/news/signals.html#prepare_approval"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#news.signals.prepare_approval" title="Link to this definition"></a></dt>
 <dd><p>Note the previous approval state and set the publication date.</p>
@@ -1217,6 +1228,8 @@ can tell the editor what really happened.</p>
 <dt class="sig sig-object py" id="news.signals.newsletter_published">
 <span class="sig-prename descclassname"><span class="pre">news.signals.</span></span><span class="sig-name descname"><span class="pre">newsletter_published</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sender</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">instance</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">created</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/news/signals.html#newsletter_published"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#news.signals.newsletter_published" title="Link to this definition"></a></dt>
 <dd><p>Email a newly created newsletter to subscribers after commit.</p>
+<p>The numbers sent and failed are kept in <code class="docutils literal notranslate"><span class="pre">instance.delivery</span></code> so that
+the view can tell the journalist what really happened.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1382,6 +1395,12 @@ publishers they look after.</p>
 <dt class="sig sig-object py" id="news.views.newsletter_detail">
 <span class="sig-prename descclassname"><span class="pre">news.views.</span></span><span class="sig-name descname"><span class="pre">newsletter_detail</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">newsletter_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/news/views.html#newsletter_detail"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#news.views.newsletter_detail" title="Link to this definition"></a></dt>
 <dd><p>Show one newsletter.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="news.views.report_newsletter_delivery">
+<span class="sig-prename descclassname"><span class="pre">news.views.</span></span><span class="sig-name descname"><span class="pre">report_newsletter_delivery</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">newsletter</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/news/views.html#report_newsletter_delivery"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#news.views.report_newsletter_delivery" title="Link to this definition"></a></dt>
+<dd><p>Tell the journalist how many subscribers were really emailed.</p>
 </dd></dl>
 
 <dl class="py function">

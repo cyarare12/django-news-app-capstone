@@ -84,7 +84,8 @@
      <span class="o">-</span><span class="n">d</span> <span class="s2">"username=your-username&amp;password=your-password"</span>
 </pre></div>
 </div>
-<p>Responses are JSON by default. Send <code class="docutils literal notranslate"><span class="pre">Accept:</span> <span class="pre">application/xml</span></code> or add
+<p>A request without a login gets <code class="docutils literal notranslate"><span class="pre">401</span></code>; a logged-in user who isn’t allowed to do
+something gets <code class="docutils literal notranslate"><span class="pre">403</span></code>. Responses are JSON by default. Send <code class="docutils literal notranslate"><span class="pre">Accept:</span> <span class="pre">application/xml</span></code> or add
 <code class="docutils literal notranslate"><span class="pre">?format=xml</span></code> for XML.</p>
 <table class="docutils align-default">
 <colgroup>

@@ -4,90 +4,90 @@ News App API
 
 ❏ 1. Authentication
 ↳ Get token (reader)
-  POST http://127.0.0.1:8000/api/token/ [200 OK, 363B, 235ms]
+  POST http://127.0.0.1:8000/api/token/ [200 OK, 363B, 186ms]
   ✓  200 OK
   ✓  token returned
 
 ↳ Get token (journalist)
-  POST http://127.0.0.1:8000/api/token/ [200 OK, 363B, 217ms]
+  POST http://127.0.0.1:8000/api/token/ [200 OK, 363B, 206ms]
   ✓  200 OK
   ✓  token returned
 
 ↳ Wrong password refused
-  POST http://127.0.0.1:8000/api/token/ [400 Bad Request, 388B, 215ms]
+  POST http://127.0.0.1:8000/api/token/ [400 Bad Request, 388B, 235ms]
   ✓  400 Bad Request
 
 ↳ No credentials refused
-  GET http://127.0.0.1:8000/api/articles/ [403 Forbidden, 389B, 46ms]
-  ✓  401 or 403
+  GET http://127.0.0.1:8000/api/articles/ [401 Unauthorized, 417B, 48ms]
+  ✓  401 Unauthorized
 
 ❏ 2. Articles from my subscriptions
 ↳ Unsubscribe from everything first
-  DELETE http://127.0.0.1:8000/api/publishers/1/subscribe/ [204 No Content, 302B, 53ms]
+  DELETE http://127.0.0.1:8000/api/publishers/1/subscribe/ [204 No Content, 294B, 50ms]
   ✓  204 No Content
 
 ↳ Unfollow journalist first
-  DELETE http://127.0.0.1:8000/api/journalists/3/subscribe/ [204 No Content, 302B, 53ms]
+  DELETE http://127.0.0.1:8000/api/journalists/3/subscribe/ [204 No Content, 294B, 50ms]
   ✓  204 No Content
 
 ↳ No subscriptions: empty feed
-  GET http://127.0.0.1:8000/api/articles/ [200 OK, 325B, 58ms]
+  GET http://127.0.0.1:8000/api/articles/ [200 OK, 317B, 50ms]
   ✓  empty list
 
 ↳ Subscribe to Tech Tribune
-  POST http://127.0.0.1:8000/api/publishers/1/subscribe/ [201 Created, 372B, 54ms]
+  POST http://127.0.0.1:8000/api/publishers/1/subscribe/ [201 Created, 364B, 51ms]
   ✓  201 Created
 
 ↳ Feed has only Tech Tribune, approved
-  GET http://127.0.0.1:8000/api/articles/ [200 OK, 962B, 57ms]
+  GET http://127.0.0.1:8000/api/articles/ [200 OK, 954B, 50ms]
   ✓  not empty
   ✓  all from Tech Tribune
   ✓  all approved
   ✓  all have a publication date
 
 ↳ Follow journalist sam_indie
-  POST http://127.0.0.1:8000/api/journalists/3/subscribe/ [201 Created, 369B, 53ms]
+  POST http://127.0.0.1:8000/api/journalists/3/subscribe/ [201 Created, 361B, 50ms]
   ✓  201 Created
 
 ↳ Feed now includes sam_indie
-  GET http://127.0.0.1:8000/api/articles/ [200 OK, 1.27kB, 53ms]
+  GET http://127.0.0.1:8000/api/articles/ [200 OK, 1.26kB, 49ms]
   ✓  sam_indie present
 
 ↳ Same feed as XML
-  GET http://127.0.0.1:8000/api/articles/ [200 OK, 1.62kB, 53ms]
+  GET http://127.0.0.1:8000/api/articles/ [200 OK, 1.62kB, 59ms]
   ✓  XML content type
   ✓  XML body
 
 ↳ Newsletters from my subscriptions
-  GET http://127.0.0.1:8000/api/newsletters/ [200 OK, 771B, 52ms]
+  GET http://127.0.0.1:8000/api/newsletters/ [200 OK, 763B, 49ms]
   ✓  200 OK
   ✓  from the publisher
   ✓  from sam_indie
 
 ❏ 3. Browsing and access rules
 ↳ Publishers
-  GET http://127.0.0.1:8000/api/publishers/ [200 OK, 414B, 53ms]
+  GET http://127.0.0.1:8000/api/publishers/ [200 OK, 406B, 51ms]
   ✓  200 OK
 
 ↳ A publisher's articles
-  GET http://127.0.0.1:8000/api/publishers/1/articles/ [200 OK, 962B, 50ms]
+  GET http://127.0.0.1:8000/api/publishers/1/articles/ [200 OK, 954B, 52ms]
   ✓  all from Tech Tribune
 
 ↳ Journalists (no emails exposed)
-  GET http://127.0.0.1:8000/api/journalists/ [200 OK, 456B, 50ms]
+  GET http://127.0.0.1:8000/api/journalists/ [200 OK, 448B, 49ms]
   ✓  no email field
 
 ↳ Pending article hidden from reader
-  GET http://127.0.0.1:8000/api/articles/4/ [403 Forbidden, 378B, 53ms]
+  GET http://127.0.0.1:8000/api/articles/4/ [403 Forbidden, 370B, 50ms]
   ✓  403 Forbidden
 
 ↳ Author can see their pending article
-  GET http://127.0.0.1:8000/api/articles/4/ [200 OK, 609B, 51ms]
+  GET http://127.0.0.1:8000/api/articles/4/ [200 OK, 601B, 47ms]
   ✓  200 OK
   ✓  still pending
 
 ↳ Journalists can't subscribe
-  POST http://127.0.0.1:8000/api/publishers/1/subscribe/ [403 Forbidden, 379B, 49ms]
+  POST http://127.0.0.1:8000/api/publishers/1/subscribe/ [403 Forbidden, 371B, 48ms]
   ✓  403 Forbidden
 
 ┌─────────────────────────┬───────────────────┬───────────────────┐
@@ -103,9 +103,9 @@ News App API
 ├─────────────────────────┼───────────────────┼───────────────────┤
 │              assertions │                28 │                 0 │
 ├─────────────────────────┴───────────────────┴───────────────────┤
-│ total run duration: 1850ms                                      │
+│ total run duration: 1724ms                                      │
 ├─────────────────────────────────────────────────────────────────┤
 │ total data received: 4.86kB (approx)                            │
 ├─────────────────────────────────────────────────────────────────┤
-│ average response time: 79ms [min: 46ms, max: 235ms, s.d.: 62ms] │
+│ average response time: 75ms [min: 47ms, max: 235ms, s.d.: 58ms] │
 └─────────────────────────────────────────────────────────────────┘

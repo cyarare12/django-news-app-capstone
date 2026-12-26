@@ -25,9 +25,23 @@ from news.notifications import (
 )
 
 
+def is_silent(instance, signal_kwargs):
+    """
+    Return True if saving ``instance`` must not notify anyone.
+
+    That is the case for demo data, and when ``loaddata`` restores a backup
+    (Django then sends the signal with ``raw=True``).
+    """
+    return signal_kwargs.get('raw', False) or getattr(
+        instance, '_skip_notifications', False
+    )
+
+
 @receiver(pre_save, sender=Article)
 def prepare_approval(sender, instance, **kwargs):
     """Note the previous approval state and set the publication date."""
+    if kwargs.get('raw'):
+        return  # loaddata is restoring a backup: keep its dates
     was_approved = False
     if instance.pk:
         was_approved = bool(
@@ -55,16 +69,27 @@ def article_approved(sender, instance, created, **kwargs):
         """Send the notifications and remember their outcome."""
         instance.delivery = notify_article_approved(instance)
 
-    just_approved = instance.approved and not instance._was_approved
-    if just_approved and not getattr(instance, '_skip_notifications', False):
+    if is_silent(instance, kwargs):
+        return
+    if instance.approved and not instance._was_approved:
         transaction.on_commit(deliver)
 
 
 @receiver(post_save, sender=Newsletter)
 def newsletter_published(sender, instance, created, **kwargs):
-    """Email a newly created newsletter to subscribers after commit."""
-    if created and not getattr(instance, '_skip_notifications', False):
-        transaction.on_commit(lambda: notify_newsletter_published(instance))
+    """
+    Email a newly created newsletter to subscribers after commit.
+
+    The numbers sent and failed are kept in ``instance.delivery`` so that
+    the view can tell the journalist what really happened.
+    """
+
+    def deliver():
+        """Send the emails and remember how many got through."""
+        instance.delivery = notify_newsletter_published(instance)
+
+    if created and not is_silent(instance, kwargs):
+        transaction.on_commit(deliver)
 
 
 @receiver(post_save, sender=Article)

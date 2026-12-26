@@ -7,7 +7,7 @@
         </div>
         <h3 class="card-title h5 mt-1"><a href="{% url 'article_detail' article.id %}">{{ article.title }}</a></h3>
         <p class="card-text">{{ article.content|truncatewords:30 }}</p>
-        <div class="small text-muted">By {% if user.role == 'reader' %}<a class="text-reset" href="{% url 'journalist_detail' article.author.id %}">{{ article.author.username }}</a>{% else %}{{ article.author.username }}{% endif %} · {% if article.approved %}{{ article.published_date|date:"j M Y" }}{% else %}submitted {{ article.created_at|date:"j M Y" }}{% endif %}</div>
+        <div class="small text-muted">By {% if user.role == 'reader' and article.author.is_journalist %}<a class="text-reset" href="{% url 'journalist_detail' article.author.id %}">{{ article.author.username }}</a>{% else %}{{ article.author.username }}{% endif %} · {% if article.approved %}{{ article.published_date|date:"j M Y" }}{% else %}submitted {{ article.created_at|date:"j M Y" }}{% endif %}</div>
         {% if user.role == 'editor' and not article.approved %}
             <a href="{% url 'approve_article' article.id %}" class="btn btn-success btn-sm mt-2">Approve</a>
         {% endif %}

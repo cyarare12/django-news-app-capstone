@@ -198,7 +198,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('401 or 403', () => pm.expect(pm.response.code).to.be.oneOf([401, 403]));"
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
                 ]
               }
             }

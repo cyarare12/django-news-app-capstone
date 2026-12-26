@@ -16,7 +16,7 @@ The app uses **MariaDB**. It can run in a Python virtual environment or with **D
 - [Secrets and configuration](#secrets-and-configuration)
 - [Run with a virtual environment (venv)](#run-with-a-virtual-environment-venv)
 - [Run with Docker](#run-with-docker)
-- [Run on Play with Docker](#run-on-play-with-docker)
+- [Run in GitHub Codespaces](#run-in-github-codespaces)
 - [First use](#first-use)
 - [Troubleshooting](#troubleshooting)
 - [Roles and permissions](#roles-and-permissions)
@@ -51,7 +51,7 @@ Without the optional values, the app still runs fully: emails are printed in the
 * Python 3.10 or newer
 * MariaDB Server 10.5 or newer, installed and running: https://mariadb.org/download/
 * Git
-* For the Docker option instead: Docker Desktop (or Play with Docker)
+* For the Docker option instead: Docker Desktop (or GitHub Codespaces)
 * Build headers for the `mysqlclient` database driver:
   * **Windows:** nothing extra; `pip` installs a ready-made wheel.
   * **macOS:** `brew install mariadb pkg-config`
@@ -83,6 +83,7 @@ python -m venv venv
 |---|---|
 | Windows (PowerShell) | `venv\Scripts\Activate.ps1` |
 | Windows (Command Prompt) | `venv\Scripts\activate.bat` |
+| Windows (Git Bash) | `source venv/Scripts/activate` |
 | macOS / Linux | `source venv/bin/activate` |
 
 ### 4. Install the dependencies
@@ -147,7 +148,7 @@ Go to **http://127.0.0.1:8000/**. You'll be taken to the login page. Click **Reg
 
 ## Run with Docker
 
-Docker runs the app and its MariaDB database in two containers, so you don't need Python or MariaDB installed. You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), or [Play with Docker](#run-on-play-with-docker).
+Docker runs the app and its MariaDB database in two containers, so you don't need Python or MariaDB installed. You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), or [GitHub Codespaces](#run-in-github-codespaces).
 
 ### 1. Clone the repository and enter the folder
 
@@ -196,16 +197,14 @@ Go to **http://localhost:8000** and click **Register** to create an account, the
 | `docker-compose.yml` | Runs the `web` and `db` (MariaDB 11) services, with a health check and a data volume |
 | `.dockerignore` | Keeps `.env`, `.git` and the docs out of the image |
 
-## Run on Play with Docker
+## Run in GitHub Codespaces
 
-Play with Docker is a free online machine with Docker installed, so you can check that the app runs on a computer that isn't yours.
+A codespace is a free online machine with Docker installed, so you can check that the app runs on a computer that isn't yours. (Play with Docker, which was often used for this, closed in March 2026.)
 
-1. Go to https://labs.play-with-docker.com, log in with a Docker Hub account and click **Start**.
-2. Click **+ ADD NEW INSTANCE** and run:
+1. On this repository's GitHub page, click **Code**, open the **Codespaces** tab and click **Create codespace**. The project is already cloned for you.
+2. In the terminal at the bottom, run:
 
    ```bash
-   git clone https://github.com/cyarare12/django-news-app-capstone.git
-   cd django-news-app-capstone
    cp .env.example .env
    sed -i "s/^DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 16)/; s/^DB_ROOT_PASSWORD=.*/DB_ROOT_PASSWORD=$(openssl rand -hex 16)/" .env
    docker compose up -d --build
@@ -214,8 +213,9 @@ Play with Docker is a free online machine with Docker installed, so you can chec
 
    The `sed` line sets two random database passwords.
 
-3. When the log shows `Starting development server at http://0.0.0.0:8000/`, press `Ctrl+C` to stop following the log. Then click the **8000** button next to **OPEN PORT** at the top of the page. If there's no button, click **OPEN PORT** and type `8000`.
+3. When the log shows `Starting development server at http://0.0.0.0:8000/`, press `Ctrl+C` to stop following the log. Then open the **Ports** tab and click the globe icon next to port **8000**.
 4. Click **Register** to create an account, then follow [First use](#first-use).
+5. When you've finished, delete the codespace at https://github.com/codespaces so it doesn't use up your free hours.
 
 ## First use
 
@@ -236,10 +236,11 @@ To add or remove staff later, an editor of the publisher clicks **Manage staff**
 | `pip install` fails on `mysqlclient` | Install the build headers listed under Prerequisites, then run `pip install -r requirements.txt` again. |
 | Pages show no styling | Keep `DJANGO_DEBUG=True` in `.env`. With `DEBUG` off, `runserver` doesn't serve CSS and JavaScript. |
 | Logged-in user sees "403 Forbidden" everywhere | Run `python manage.py migrate` (it creates the groups), or `python manage.py setup_groups`. |
+| Docker build fails at `apt-get` | Usually a network problem. Check your connection, restart Docker Desktop and run `docker compose build --no-cache`. |
 | `docker compose up` stops with "required variable DB_PASSWORD is missing" | Create `.env` from `.env.example` and set `DB_PASSWORD` and `DB_ROOT_PASSWORD`. |
 | Web container exits with "Database not reachable" | Check `docker compose logs db`. If you changed `DB_PASSWORD` after the first start, run `docker compose down -v` to recreate the database. |
 | `/bin/sh^M: not found` | The script got Windows line endings. Run `git config core.autocrlf false` and clone again (`.gitattributes` normally prevents this). |
-| "403 Forbidden (CSRF)" when logging in through a proxy address | Add the address to `CSRF_TRUSTED_ORIGINS` (already set for Play with Docker in `docker-compose.yml`). |
+| "403 Forbidden (CSRF)" when logging in through a proxy address | Add the address to `CSRF_TRUSTED_ORIGINS` (already set for GitHub Codespaces in `docker-compose.yml`). |
 
 ## Roles and permissions
 
@@ -270,7 +271,7 @@ Approval is handled with **Django signals** (`news/signals.py`):
    * emails every reader subscribed to the article's publisher or journalist, one private email each (`news/notifications.py`)
    * posts the article to X with `requests.post` to `https://api.x.com/2/tweets`, signed with OAuth 1.0a (`news/x_client.py`)
 
-Editing an article that's already approved never sends it again. If email or X fails, the error is logged, the editor is told and the approval stands. New newsletters are also emailed to the subscribers of their journalist and publisher.
+Editing an article that's already approved never sends it again. If email or X fails, the error is logged, the editor is told and the approval stands. New newsletters are also emailed to the subscribers of their journalist and publisher, and the journalist is told how many emails were sent. Restoring a backup with `loaddata` never emails or posts anything.
 
 Posts are shortened using X's own way of counting, where emoji, `…` and Chinese characters count as 2 and links as 23.
 
@@ -294,7 +295,7 @@ Get a token:
 curl -X POST http://127.0.0.1:8000/api/token/ -d "username=your-username&password=your-password"
 ```
 
-Then send it with each request as `Authorization: Token <token>`. Responses are JSON by default; send `Accept: application/xml` or add `?format=xml` for XML.
+Then send it with each request as `Authorization: Token <token>`. A request without a login gets **401**; a logged-in user who isn't allowed to do something gets **403**. Responses are JSON by default; send `Accept: application/xml` or add `?format=xml` for XML.
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -337,7 +338,7 @@ This creates a publisher, some articles, two newsletters and these accounts, all
 python manage.py test news
 ```
 
-The 71 tests run on MariaDB. They cover:
+The 77 tests run on MariaDB. They cover:
 * models and groups
 * registration and password reset
 * access control for every role

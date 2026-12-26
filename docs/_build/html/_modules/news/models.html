@@ -169,7 +169,8 @@
 
 <span class="sd">        A many-to-many field can't hold a literal ``None``; having no</span>
 <span class="sd">        linked rows is its equivalent, so ``clear()`` is used. Editors</span>
-<span class="sd">        have neither the reader fields nor the journalist fields.</span>
+<span class="sd">        have neither the reader fields nor the journalist fields. Someone</span>
+<span class="sd">        who stops being a journalist also loses their followers.</span>
 <span class="sd">        """</span>
         <span class="n">group_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">role</span><span class="o">.</span><span class="n">capitalize</span><span class="p">()</span>
         <span class="k">try</span><span class="p">:</span>
@@ -184,6 +185,7 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">independent_articles</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">independent_newsletters</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">publisher_journalists</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">journalist_subscribers</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_editor</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">publisher_editors</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span></div>
 </div>

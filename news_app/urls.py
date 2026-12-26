@@ -13,7 +13,9 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path(
         'login/',
-        auth_views.LoginView.as_view(template_name='news/login.html'),
+        auth_views.LoginView.as_view(
+            template_name='news/login.html', redirect_authenticated_user=True
+        ),
         name='login',
     ),
     path(

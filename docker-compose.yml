@@ -3,7 +3,7 @@
 #   cp .env.example .env      # then set DB_PASSWORD and DB_ROOT_PASSWORD
 #   docker compose up --build
 #
-# Open http://localhost:8000 (on Play with Docker, click the "8000" port).
+# Open http://localhost:8000 (in GitHub Codespaces, use the "Ports" tab).
 
 services:
   db:
@@ -31,9 +31,9 @@ services:
       # Inside Compose the database is reached by its service name.
       DB_HOST: db
       DB_PORT: "3306"
-      # Accept any host name, so Play with Docker's address works too.
+      # Accept any host name, so a GitHub Codespaces address works too.
       DJANGO_ALLOWED_HOSTS: "*"
-      CSRF_TRUSTED_ORIGINS: "http://localhost:8000,https://*.labs.play-with-docker.com,http://*.labs.play-with-docker.com"
+      CSRF_TRUSTED_ORIGINS: "http://localhost:8000,https://localhost:8000,https://*.app.github.dev"
     ports:
       - "8000:8000"
     depends_on:

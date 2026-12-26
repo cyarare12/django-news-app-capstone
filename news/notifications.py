@@ -57,6 +57,7 @@ def email_each(recipients, subject, body):
     Returns a tuple: the number of emails sent and the number that failed.
     """
     recipients = list(recipients)
+    subject = ' '.join(subject.split())  # a subject can't have line breaks
     if not recipients:
         return 0, 0
     connection = get_connection()

@@ -101,11 +101,28 @@
 <span class="p">)</span>
 
 
+<div class="viewcode-block" id="is_silent">
+<a class="viewcode-back" href="../../news.html#news.signals.is_silent">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">is_silent</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="n">signal_kwargs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Return True if saving ``instance`` must not notify anyone.</span>
+
+<span class="sd">    That is the case for demo data, and when ``loaddata`` restores a backup</span>
+<span class="sd">    (Django then sends the signal with ``raw=True``).</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">signal_kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'raw'</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span>
+        <span class="n">instance</span><span class="p">,</span> <span class="s1">'_skip_notifications'</span><span class="p">,</span> <span class="kc">False</span>
+    <span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="prepare_approval">
 <a class="viewcode-back" href="../../news.html#news.signals.prepare_approval">[docs]</a>
 <span class="nd">@receiver</span><span class="p">(</span><span class="n">pre_save</span><span class="p">,</span> <span class="n">sender</span><span class="o">=</span><span class="n">Article</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">prepare_approval</span><span class="p">(</span><span class="n">sender</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Note the previous approval state and set the publication date."""</span>
+    <span class="k">if</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'raw'</span><span class="p">):</span>
+        <span class="k">return</span>  <span class="c1"># loaddata is restoring a backup: keep its dates</span>
     <span class="n">was_approved</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="k">if</span> <span class="n">instance</span><span class="o">.</span><span class="n">pk</span><span class="p">:</span>
         <span class="n">was_approved</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span>
@@ -136,8 +153,9 @@
 <span class="w">        </span><span class="sd">"""Send the notifications and remember their outcome."""</span>
         <span class="n">instance</span><span class="o">.</span><span class="n">delivery</span> <span class="o">=</span> <span class="n">notify_article_approved</span><span class="p">(</span><span class="n">instance</span><span class="p">)</span>
 
-    <span class="n">just_approved</span> <span class="o">=</span> <span class="n">instance</span><span class="o">.</span><span class="n">approved</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">instance</span><span class="o">.</span><span class="n">_was_approved</span>
-    <span class="k">if</span> <span class="n">just_approved</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="s1">'_skip_notifications'</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">is_silent</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">):</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="n">instance</span><span class="o">.</span><span class="n">approved</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">instance</span><span class="o">.</span><span class="n">_was_approved</span><span class="p">:</span>
         <span class="n">transaction</span><span class="o">.</span><span class="n">on_commit</span><span class="p">(</span><span class="n">deliver</span><span class="p">)</span></div>
 
 
@@ -146,9 +164,19 @@
 <a class="viewcode-back" href="../../news.html#news.signals.newsletter_published">[docs]</a>
 <span class="nd">@receiver</span><span class="p">(</span><span class="n">post_save</span><span class="p">,</span> <span class="n">sender</span><span class="o">=</span><span class="n">Newsletter</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">newsletter_published</span><span class="p">(</span><span class="n">sender</span><span class="p">,</span> <span class="n">instance</span><span class="p">,</span> <span class="n">created</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Email a newly created newsletter to subscribers after commit."""</span>
-    <span class="k">if</span> <span class="n">created</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="s1">'_skip_notifications'</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
-        <span class="n">transaction</span><span class="o">.</span><span class="n">on_commit</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">notify_newsletter_published</span><span class="p">(</span><span class="n">instance</span><span class="p">))</span></div>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Email a newly created newsletter to subscribers after commit.</span>
+
+<span class="sd">    The numbers sent and failed are kept in ``instance.delivery`` so that</span>
+<span class="sd">    the view can tell the journalist what really happened.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">deliver</span><span class="p">():</span>
+<span class="w">        </span><span class="sd">"""Send the emails and remember how many got through."""</span>
+        <span class="n">instance</span><span class="o">.</span><span class="n">delivery</span> <span class="o">=</span> <span class="n">notify_newsletter_published</span><span class="p">(</span><span class="n">instance</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">created</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_silent</span><span class="p">(</span><span class="n">instance</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">):</span>
+        <span class="n">transaction</span><span class="o">.</span><span class="n">on_commit</span><span class="p">(</span><span class="n">deliver</span><span class="p">)</span></div>
 
 
 

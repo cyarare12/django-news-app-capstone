@@ -16,8 +16,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # System packages needed to build mysqlclient, the MariaDB driver.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
+# Retry downloads, so that a short network problem doesn't stop the build.
+RUN apt-get -o Acquire::Retries=5 update \
+    && apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
         build-essential \
         pkg-config \
         libmariadb-dev \

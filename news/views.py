@@ -516,6 +516,20 @@ def newsletter_detail(request, newsletter_id):
     return render(request, 'news/newsletter_detail.html', context)
 
 
+def report_newsletter_delivery(request, newsletter):
+    """Tell the journalist how many subscribers were really emailed."""
+    sent, failed = getattr(newsletter, 'delivery', (0, 0))
+    messages.success(
+        request, f'Newsletter published. Subscribers emailed: {sent}.'
+    )
+    if failed:
+        messages.warning(
+            request,
+            f'Emails that could not be sent: {failed}. '
+            'The server log has the details.',
+        )
+
+
 @login_required
 @permission_required('news.add_newsletter', raise_exception=True)
 def create_newsletter(request):
@@ -531,9 +545,7 @@ def create_newsletter(request):
             newsletter = form.save(commit=False)
             newsletter.author = request.user
             newsletter.save()
-            messages.success(
-                request, 'Newsletter published and sent to subscribers.'
-            )
+            report_newsletter_delivery(request, newsletter)
             return redirect('newsletter_detail', newsletter_id=newsletter.id)
     else:
         form = NewsletterForm(author=request.user)

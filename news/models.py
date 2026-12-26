@@ -86,7 +86,8 @@ class CustomUser(AbstractUser):
 
         A many-to-many field can't hold a literal ``None``; having no
         linked rows is its equivalent, so ``clear()`` is used. Editors
-        have neither the reader fields nor the journalist fields.
+        have neither the reader fields nor the journalist fields. Someone
+        who stops being a journalist also loses their followers.
         """
         group_name = self.role.capitalize()
         try:
@@ -101,6 +102,7 @@ class CustomUser(AbstractUser):
             self.independent_articles.clear()
             self.independent_newsletters.clear()
             self.publisher_journalists.clear()
+            self.journalist_subscribers.clear()
         if not self.is_editor:
             self.publisher_editors.clear()
 

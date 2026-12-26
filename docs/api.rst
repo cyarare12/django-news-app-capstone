@@ -7,7 +7,8 @@ Authenticate by getting a token, then send it with each request as
     curl -X POST http://127.0.0.1:8000/api/token/ \
          -d "username=your-username&password=your-password"
 
-Responses are JSON by default. Send ``Accept: application/xml`` or add
+A request without a login gets ``401``; a logged-in user who isn't allowed to do
+something gets ``403``. Responses are JSON by default. Send ``Accept: application/xml`` or add
 ``?format=xml`` for XML.
 
 .. list-table::

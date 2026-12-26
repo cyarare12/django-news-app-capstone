@@ -14,7 +14,7 @@ import requests
 from django.contrib.auth.models import Group, Permission
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.messages import get_messages
-from django.core import mail
+from django.core import mail, serializers
 from django.core.management import CommandError, call_command
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
@@ -76,7 +76,7 @@ class ArticleAPITestCase(APITestCase):
     def test_unauthenticated_access_denied(self):
         """Test that unauthenticated users cannot access the API."""
         response = self.client.get(reverse('api_articles'))
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_only_approved_articles_returned(self):
         """Test that only approved articles are returned."""
@@ -1195,3 +1195,78 @@ class SeedDemoTestCase(TestCase):
         """With DEBUG on, every demo account is created."""
         call_command('seed_demo', stdout=StringIO())
         self.assertEqual(CustomUser.objects.count(), 5)
+
+
+class EdgeCaseTestCase(NewsDataMixin, TestCase):
+    """Role changes, restored backups, odd titles and honest messages."""
+
+    def test_former_journalist_has_no_broken_links_or_followers(self):
+        """After a role change, readers aren't sent to a missing page."""
+        self.reader.subscribed_journalists.add(self.other_journalist)
+        self.other_journalist.role = 'editor'
+        self.other_journalist.save()
+        self.assertFalse(self.reader.subscribed_journalists.exists())
+        self.client.force_login(self.reader)
+        link = reverse('journalist_detail', args=[self.other_journalist.pk])
+        for url in (self.indie.get_absolute_url(), reverse('article_list')):
+            self.assertNotContains(self.client.get(url), link)
+
+    def test_restoring_a_backup_sends_nothing(self):
+        """Loading saved articles keeps their dates and emails nobody."""
+        self.reader.subscribed_journalists.add(self.journalist)
+        date = self.live.published_date
+        saved = serializers.serialize('json', [self.live])
+        self.live.delete()
+        with self.captureOnCommitCallbacks(execute=True):
+            for item in serializers.deserialize('json', saved):
+                item.save()
+        self.assertEqual(mail.outbox, [])
+        restored = Article.objects.get(title='Live story')
+        # A JSON backup keeps milliseconds, not microseconds.
+        self.assertLess(abs(restored.published_date - date).seconds, 1)
+
+    def test_line_break_in_title_still_emails(self):
+        """A line break in a title doesn't stop the email."""
+        self.reader.subscribed_journalists.add(self.journalist)
+        with self.captureOnCommitCallbacks(execute=True):
+            Newsletter.objects.create(
+                title='Two\nlines', content='Body', author=self.journalist
+            )
+        self.assertEqual(mail.outbox[0].subject, 'Newsletter: Two lines')
+
+    def test_logged_in_user_skips_login_page(self):
+        """Opening the login page while logged in goes to the articles."""
+        self.client.force_login(self.reader)
+        self.assertRedirects(
+            self.client.get(reverse('login')), reverse('home')
+        )
+
+
+class NewsletterDeliveryTestCase(NewsDataMixin, TransactionTestCase):
+    """The journalist is told how many newsletter emails were sent."""
+
+    def setUp(self):
+        """Give the journalist a subscriber, then log in as them."""
+        super().setUp()
+        self.reader.subscribed_journalists.add(self.journalist)
+        self.client.force_login(self.journalist)
+
+    def publish(self):
+        """Publish a newsletter on the website and return the next page."""
+        return self.client.post(
+            reverse('create_newsletter'),
+            {'title': 'Weekly', 'content': 'Body'},
+            follow=True,
+        )
+
+    def test_message_counts_emails(self):
+        """The message gives the number of subscribers emailed."""
+        self.assertContains(self.publish(), 'Subscribers emailed: 1.')
+
+    @mock.patch('news.notifications.EmailMessage.send', side_effect=OSError)
+    def test_message_admits_failure(self, send):
+        """If the email fails, the message says so."""
+        with self.assertLogs('news.notifications', 'ERROR'):
+            response = self.publish()
+        self.assertContains(response, 'Subscribers emailed: 0.')
+        self.assertContains(response, 'Emails that could not be sent: 1.')
